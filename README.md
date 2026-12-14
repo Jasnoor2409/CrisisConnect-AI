@@ -213,7 +213,7 @@ The backend provides REST API modules for:
 
 The final project presentation covers the project introduction, problem statement, proposed solution, system architecture, technology stack, database design, REST API implementation, authentication, testing, deployment, and future scope.
 
-📊 **[View CrisisConnect AI – BEE Final Project Presentation](docs/CrisisConnect_AI_BEE_Final_Presentation.pptx)**
+[View CrisisConnect AI – BEE Final Presentation](./CrisisConnect_AI_BEE_Final_Presentation.pptx)
 
 ---
 
