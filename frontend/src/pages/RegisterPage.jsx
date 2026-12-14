@@ -71,7 +71,8 @@ export default function RegisterPage() {
     try {
       const result = await registerUser(formData);
       setSuccessMessage(
-        `Welcome, ${result.user.name}! Your account has been created as a ${result.user.role}.`
+        `Welcome, ${result.user.name}! Your account has been created as a ${result.user.role}.${result.welcomeEmailSent ? ' A welcome email has been sent to your registered email address.' : ''
+        }`
       );
       setFormData({ name: '', email: '', password: '', confirmPassword: '', role: 'citizen' });
       setFieldErrors({});
@@ -112,11 +113,11 @@ export default function RegisterPage() {
             'w-full rounded-lg px-4 py-3 text-sm transition-all duration-200',
             'border focus:outline-none',
             hasError
-              ? 'border-red-700 focus:border-red-500'
-              : 'border-[var(--color-bg-border)] focus:border-[var(--color-primary)]',
+              ? 'border-[#A52A3A] focus:border-[#A52A3A]'
+              : 'border-[var(--color-bg-border)] focus:border-[var(--color-navy)]',
           ].join(' ')}
           style={{
-            background: 'var(--color-bg-surface)',
+            background: 'var(--color-bg-base)',
             color: 'var(--color-text-primary)',
           }}
         />
@@ -155,11 +156,11 @@ export default function RegisterPage() {
               'w-full rounded-lg px-4 py-3 pr-11 text-sm transition-all duration-200',
               'border focus:outline-none',
               hasError
-                ? 'border-red-700 focus:border-red-500'
-                : 'border-[var(--color-bg-border)] focus:border-[var(--color-primary)]',
+                ? 'border-[#A52A3A] focus:border-[#A52A3A]'
+                : 'border-[var(--color-bg-border)] focus:border-[var(--color-navy)]',
             ].join(' ')}
             style={{
-              background: 'var(--color-bg-surface)',
+              background: 'var(--color-bg-base)',
               color: 'var(--color-text-primary)',
             }}
           />
@@ -220,10 +221,10 @@ export default function RegisterPage() {
             className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border"
             style={{
               background: 'var(--color-bg-elevated)',
-              borderColor: 'var(--color-sand)',
+              borderColor: 'var(--color-brand)',
             }}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" style={{ color: 'var(--color-sand)' }}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" style={{ color: 'var(--color-brand)' }}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
           </div>
@@ -232,11 +233,11 @@ export default function RegisterPage() {
             className="text-2xl font-bold tracking-tight"
             style={{ color: 'var(--color-text-primary)' }}
           >
-            CrisisConnect AI
+            CrisisConnect <span style={{ color: 'var(--color-brand)' }}>AI</span>
           </h1>
           <p
             className="mt-1 text-xs font-semibold uppercase tracking-widest"
-            style={{ color: 'var(--color-sand)' }}
+            style={{ color: 'var(--color-brand)' }}
           >
             Emergency Response Platform
           </p>
@@ -248,6 +249,7 @@ export default function RegisterPage() {
           style={{
             background: 'var(--color-bg-elevated)',
             borderColor: 'var(--color-bg-border)',
+            boxShadow: '0 12px 32px rgba(41, 37, 42, 0.08)',
           }}
         >
           <div className="mb-6">
@@ -271,7 +273,7 @@ export default function RegisterPage() {
               className="mb-5 flex items-start gap-3 rounded-lg border px-4 py-3"
               role="alert"
               style={{
-                background: 'rgba(61,139,90,0.15)',
+                background: 'rgba(31,110,67,0.10)',
                 borderColor: 'var(--color-success)',
               }}
             >
@@ -290,7 +292,7 @@ export default function RegisterPage() {
               className="mb-5 flex items-start gap-3 rounded-lg border px-4 py-3"
               role="alert"
               style={{
-                background: 'rgba(185,59,59,0.15)',
+                background: 'rgba(165,42,58,0.10)',
                 borderColor: 'var(--color-error)',
               }}
             >
@@ -359,7 +361,7 @@ export default function RegisterPage() {
                 disabled={isLoading}
                 className="w-full cursor-pointer rounded-lg border px-4 py-3 text-sm focus:outline-none transition-all duration-200"
                 style={{
-                  background: 'var(--color-bg-surface)',
+                  background: 'var(--color-bg-base)',
                   color: 'var(--color-text-primary)',
                   borderColor: fieldErrors.role ? 'var(--color-error)' : 'var(--color-bg-border)',
                 }}
@@ -381,11 +383,11 @@ export default function RegisterPage() {
               disabled={isLoading}
               className="mt-1 flex w-full items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-bold transition-all duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer shadow-md"
               style={{
-                background: isLoading ? 'var(--color-primary-light)' : 'var(--color-sand)',
-                color: '#0c1612',
+                background: isLoading ? 'var(--color-primary-light)' : 'var(--color-crimson)',
+                color: '#FFFFFF',
               }}
-              onMouseEnter={(e) => { if (!isLoading) e.currentTarget.style.background = 'var(--color-primary-hover)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = isLoading ? 'var(--color-primary-light)' : 'var(--color-sand)'; }}
+              onMouseEnter={(e) => { if (!isLoading) e.currentTarget.style.background = 'var(--color-crimson-hover)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = isLoading ? 'var(--color-primary-light)' : 'var(--color-crimson)'; }}
             >
               {isLoading ? (
                 <>
@@ -414,10 +416,10 @@ export default function RegisterPage() {
           <Link
             to="/login"
             id="login-link"
-            className="flex w-full items-center justify-center rounded-lg border px-6 py-3 text-sm font-medium transition-all duration-200 hover:opacity-80"
+            className="flex w-full items-center justify-center rounded-lg border px-6 py-3 text-sm font-semibold transition-all duration-200 hover:opacity-85"
             style={{
-              borderColor: 'var(--color-bg-border)',
-              color: 'var(--color-text-secondary)',
+              borderColor: 'var(--color-navy)',
+              color: 'var(--color-navy)',
             }}
           >
             Sign In to your account

@@ -2,9 +2,6 @@
  * App.jsx — CrisisConnect AI
  *
  * Root application component. Defines all routes with role-based access control.
- *
- * CHO Lecture 36: React Router — Routes, Route, Navigate, useNavigate, useParams
- * CHO Lecture 35: Context API (AuthProvider wraps all routes)
  */
 
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
@@ -13,40 +10,32 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import Navbar from './components/Navbar.jsx';
 
 // ── Page imports ──────────────────────────────────────────────────────────────
-import RegisterPage       from './pages/RegisterPage.jsx';
-import LoginPage          from './pages/LoginPage.jsx';
-import ProfilePage        from './pages/ProfilePage.jsx';
+import HomePage from './pages/HomePage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import OtpVerificationPage from './pages/OtpVerificationPage.jsx';
+import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
 import ReportIncidentPage from './pages/ReportIncidentPage.jsx';
-import MyReportsPage      from './pages/MyReportsPage.jsx';
+import MyReportsPage from './pages/MyReportsPage.jsx';
 import ResponderDashboard from './pages/ResponderDashboard.jsx';
-import AdminDashboard     from './pages/AdminDashboard.jsx';
+import AdminDashboard from './pages/AdminDashboard.jsx';
+import ManageUsersPage from './pages/ManageUsersPage.jsx';
+import ManageIncidentsPage from './pages/ManageIncidentsPage.jsx';
+import ContactUsPage from './pages/ContactUsPage.jsx';
 
 // ── Role-based Route Guard ────────────────────────────────────────────────────
-// Wraps a route that requires a specific role (or array of roles).
-// CHO Lecture 36: Protected routes with React Router + Context
 function RoleRoute({ children, roles }) {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (!user) return <Navigate to="/login" replace />;
   const allowed = Array.isArray(roles) ? roles : [roles];
   if (!allowed.includes(user.role)) {
-    // Redirect to appropriate home based on their actual role
-    if (user.role === 'admin')     return <Navigate to="/admin"     replace />;
+    if (user.role === 'admin') return <Navigate to="/admin" replace />;
     if (user.role === 'responder') return <Navigate to="/responder" replace />;
     return <Navigate to="/report-incident" replace />;
   }
   return children;
-}
-
-// ── Smart Home Redirect ───────────────────────────────────────────────────────
-// Sends each role to their default home page after login
-function SmartRedirect() {
-  const { user, loading } = useAuth();
-  if (loading) return null;
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.role === 'admin')     return <Navigate to="/admin"     replace />;
-  if (user.role === 'responder') return <Navigate to="/responder" replace />;
-  return <Navigate to="/report-incident" replace />;
 }
 
 export default function App() {
@@ -57,14 +46,19 @@ export default function App() {
           <Navbar />
           <div className="flex-1">
             <Routes>
-              {/* ── Smart home redirect based on role ── */}
-              <Route path="/" element={<SmartRedirect />} />
+              {/* ── Public Home Landing Page ── */}
+              <Route path="/" element={<HomePage />} />
+
+              {/* ── Public Contact Us Page ── */}
+              <Route path="/contact" element={<ContactUsPage />} />
 
               {/* ── Feature 1: Public Registration ── */}
               <Route path="/register" element={<RegisterPage />} />
 
-              {/* ── Feature 2: Public Login (+ CHO Fetch API Demo) ── */}
+              {/* ── Feature 2: Public Login + Email OTP Verification ── */}
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/verify-otp" element={<OtpVerificationPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
               {/* ── Feature 4: Protected User Profile & Session ── */}
               <Route
@@ -106,7 +100,7 @@ export default function App() {
                 }
               />
 
-              {/* ── Feature 16: Admin Dashboard ── */}
+              {/* ── Feature 16: Admin Dashboard & Manage Users ── */}
               <Route
                 path="/admin"
                 element={
@@ -115,9 +109,25 @@ export default function App() {
                   </RoleRoute>
                 }
               />
+              <Route
+                path="/admin/users"
+                element={
+                  <RoleRoute roles={['admin']}>
+                    <ManageUsersPage />
+                  </RoleRoute>
+                }
+              />
+              <Route
+                path="/admin/incidents"
+                element={
+                  <RoleRoute roles={['admin']}>
+                    <ManageIncidentsPage />
+                  </RoleRoute>
+                }
+              />
 
-              {/* ── 404 → smart redirect ── */}
-              <Route path="*" element={<SmartRedirect />} />
+              {/* ── 404 → Home Page ── */}
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>
         </div>

@@ -5,6 +5,8 @@ import {
   clearAuthData,
   getMe,
   loginUser as apiLoginUser,
+  verifyLoginOtp as apiVerifyLoginOtp,
+  resendLoginOtp as apiResendLoginOtp,
 } from '../services/authService.js';
 
 const AuthContext = createContext(null);
@@ -65,16 +67,36 @@ export function AuthProvider({ children }) {
   }, [verifySession]);
 
   /**
-   * Authenticate user with credentials, save state and localStorage
+   * Step 1: Validate credentials (triggers email OTP without setting auth session yet)
    */
   const login = async (credentials) => {
     const data = await apiLoginUser(credentials);
+    if (data.success && data.token && data.user && !data.requiresOtp) {
+      saveAuthData(data.token, data.user);
+      setToken(data.token);
+      setUser(data.user);
+    }
+    return data;
+  };
+
+  /**
+   * Step 2: Verify login OTP and establish authenticated JWT session
+   */
+  const verifyOtp = async ({ otpSessionToken, otp }) => {
+    const data = await apiVerifyLoginOtp({ otpSessionToken, otp });
     if (data.success && data.token && data.user) {
       saveAuthData(data.token, data.user);
       setToken(data.token);
       setUser(data.user);
     }
     return data;
+  };
+
+  /**
+   * Resend login OTP email
+   */
+  const resendOtp = async ({ otpSessionToken }) => {
+    return apiResendLoginOtp({ otpSessionToken });
   };
 
   /**
@@ -92,6 +114,8 @@ export function AuthProvider({ children }) {
     loading,
     isAuthenticated: Boolean(token && user),
     login,
+    verifyOtp,
+    resendOtp,
     logout,
     verifySession,
   };

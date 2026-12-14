@@ -323,7 +323,7 @@ export const getIncidentById = async (req, res) => {
     }
 
     // RBAC: Citizens can only view their own incidents
-    if (req.user.role === 'citizen' && incident.reportedBy._id.toString() !== req.user.id) {
+    if (req.user.role === 'citizen' && incident.reportedBy?._id?.toString() !== req.user.id) {
       return res.status(403).json({
         success: false,
         message: 'Access denied. You do not have permission to view this incident report.',

@@ -40,6 +40,72 @@ const userSchema = new mongoose.Schema(
       },
       default: 'citizen',
     },
+
+    status: {
+      type: String,
+      enum: {
+        values: ['active', 'inactive'],
+        message: 'Status must be active or inactive',
+      },
+      default: 'active',
+    },
+
+    // ── Login Email OTP fields (never returned by default) ────────────────────
+    loginOtpHash: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    loginOtpExpiresAt: {
+      type: Date,
+      select: false,
+      default: null,
+    },
+    loginOtpAttempts: {
+      type: Number,
+      select: false,
+      default: 0,
+    },
+    loginOtpLastSentAt: {
+      type: Date,
+      select: false,
+      default: null,
+    },
+
+    // ── Session invalidation & Password Reset OTP fields ──────────────────────
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
+    resetOtpHash: {
+      type: String,
+      select: false,
+      default: null,
+    },
+    resetOtpExpiresAt: {
+      type: Date,
+      select: false,
+      default: null,
+    },
+    resetOtpAttempts: {
+      type: Number,
+      select: false,
+      default: 0,
+    },
+    resetOtpLastSentAt: {
+      type: Date,
+      select: false,
+      default: null,
+    },
+    resetVerifiedTokenHash: {
+      type: String,
+      select: false,
+      default: null,
+    },
   },
   {
     timestamps: true, // adds createdAt and updatedAt automatically

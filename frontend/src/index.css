@@ -2,44 +2,86 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
-/* ── Deep Forest + Warm Sand Design System – CSS Custom Properties ─────── */
+/* ── Emergency Management Theme: Deep Maroon, Crimson, Navy, Warm Yellow, Warm Ivory & Charcoal ── */
 :root {
-  /* Background layers - Deep Forest & Dark Moss */
-  --color-bg-base:       #0c1612;   /* deep forest green primary background */
-  --color-bg-surface:    #14221c;   /* elevated sections surface */
-  --color-bg-elevated:   #1b2d24;   /* cards, forms & panels dark moss */
-  --color-bg-border:     #273e32;   /* subtle forest border */
+  /* Background layers - Warm Ivory & Crisp White */
+  --color-bg-base: #F7F4F1;
+  /* Warm Ivory primary background */
+  --color-bg-surface: #FFFFFF;
+  /* White elevated surfaces */
+  --color-bg-elevated: #FFFFFF;
+  /* White cards, forms & panels */
+  --color-bg-subtle: #F2ECE7;
+  /* Soft warm ivory tint */
+  --color-header-tint: #F5EBE9;
+  /* Soft blush-maroon card header strip */
+  --color-bg-border: #E2D9D2;
+  /* Subtle warm border */
 
-  /* Accent - Warm Sand / Beige */
-  --color-sand:          #d8c7a7;   /* warm sand / beige */
-  --color-primary:       #dfd0b5;   /* warm sand primary accent */
-  --color-primary-hover: #ebdcc2;   /* lighter sand hover */
-  --color-primary-light: #c9b794;   /* muted sand active/disabled */
+  /* Brand & Action Palette */
+  --color-brand: #641E2B;
+  /* Deep Maroon primary brand colour */
+  --color-brand-hover: #4E1621;
+  /* Darker maroon hover */
+  --color-crimson: #A52A3A;
+  /* Crimson Red primary buttons & emergency actions */
+  --color-crimson-hover: #891F2D;
+  /* Darker crimson hover */
+  --color-navy: #193B63;
+  /* Navy Blue secondary buttons, nav accents & links */
+  --color-navy-hover: #122B49;
+  /* Darker navy hover */
+  --color-yellow: #E6B84A;
+  /* Warm Yellow highlights & warnings */
+  --color-yellow-text: #7A5000;
+  /* Accessible warning text on light surfaces */
 
-  /* Secondary accent – Sage */
-  --color-secondary:     #9bb09c;   /* muted sage */
+  /* Shared theme tokens mapped to the new palette */
+  --color-sand: #641E2B;
+  /* Deep Maroon brand accent */
+  --color-primary: #A52A3A;
+  /* Crimson Red primary action */
+  --color-primary-hover: #891F2D;
+  /* Darker crimson hover */
+  --color-primary-light: #C66D79;
+  /* Muted crimson active/disabled */
+  --color-secondary: #193B63;
+  /* Navy Blue secondary accent */
 
   /* Neutral / text */
-  --color-text-primary:  #f4f1ea;   /* soft cream primary text */
-  --color-text-secondary:#a5b8a6;   /* muted sage/sand secondary text */
-  --color-text-muted:    #708372;   /* deeper muted sage/sand */
+  --color-text-primary: #29252A;
+  /* Charcoal primary text */
+  --color-text-secondary: #534D55;
+  /* Muted charcoal secondary text */
+  --color-text-muted: #736C75;
+  /* Deeper muted charcoal */
 
   /* Semantic */
-  --color-success:       #3d8b5a;   /* natural green */
-  --color-warning:       #d69e3d;   /* muted amber */
-  --color-error:         #b93b3b;   /* controlled red reserved for critical */
-  --color-error-light:   #d85454;
+  --color-success: #1F6E43;
+  /* Accessible success green */
+  --color-warning: #E6B84A;
+  /* Warm Yellow warning */
+  --color-error: #A52A3A;
+  /* Crimson Red error / critical */
+  --color-error-light: #A52A3A;
+  /* High-contrast crimson error text */
 }
 
-/* ── Base reset ───────────────────────────────────────────────────────────── */
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+/* ── Base reset (layered so Tailwind spacing utilities work cleanly across all pages) ── */
+@layer base {
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 html {
   font-size: 16px;
+  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background-color: var(--color-bg-base);
@@ -55,20 +97,40 @@ body {
 }
 
 /* ── Scrollbar styling ────────────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: var(--color-bg-base); }
-::-webkit-scrollbar-thumb { background: var(--color-bg-border); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: var(--color-text-muted); }
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-base);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-bg-border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
 
 /* ── Focus visible ────────────────────────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid var(--color-sand);
+  outline: 2px solid var(--color-navy);
   outline-offset: 3px;
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .animate-fadeIn {

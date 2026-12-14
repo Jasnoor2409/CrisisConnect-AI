@@ -17,15 +17,54 @@ export const registerUser = async (data) => {
   return response.data;
 };
 
-// ── Login (Feature 2) ─────────────────────────────────────────────────────────
+// ── Login (Feature 2 + Email OTP) ─────────────────────────────────────────────
 
 /**
- * Log in with email and password.
+ * Step 1: Validate email and password, triggering a 6-digit email OTP.
  * @param {{ email: string, password: string }} data
- * @returns {Promise<{ success: boolean, message: string, token: string, user: object }>}
  */
 export const loginUser = async (data) => {
   const response = await api.post('/auth/login', data);
+  return response.data;
+};
+
+/**
+ * Step 2: Verify 6-digit login OTP and obtain JWT + user profile.
+ * @param {{ otpSessionToken: string, otp: string }} data
+ */
+export const verifyLoginOtp = async (data) => {
+  const response = await api.post('/auth/verify-otp', data);
+  return response.data;
+};
+
+/**
+ * Re-send a new 6-digit login OTP (respects backend cooldown).
+ * @param {{ otpSessionToken: string }} data
+ */
+export const resendLoginOtp = async (data) => {
+  const response = await api.post('/auth/resend-otp', data);
+  return response.data;
+};
+
+// ── Forgot Password & OTP Reset ──────────────────────────────────────────────
+
+export const forgotPassword = async (data) => {
+  const response = await api.post('/auth/forgot-password', data);
+  return response.data;
+};
+
+export const verifyResetOtp = async (data) => {
+  const response = await api.post('/auth/verify-reset-otp', data);
+  return response.data;
+};
+
+export const resendResetOtp = async (data) => {
+  const response = await api.post('/auth/resend-reset-otp', data);
+  return response.data;
+};
+
+export const resetPassword = async (data) => {
+  const response = await api.post('/auth/reset-password', data);
   return response.data;
 };
 

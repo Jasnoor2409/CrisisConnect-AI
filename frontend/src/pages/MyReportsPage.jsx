@@ -6,42 +6,47 @@ import { getMyIncidents, uploadEvidence, getEvidenceUrl } from '../services/inci
 const STATUS_CONFIG = {
   reported: {
     label: 'Reported',
-    badgeClass: 'bg-blue-950/60 text-blue-300 border-blue-800/70',
-    dotClass: 'bg-blue-400',
+    badgeClass: 'bg-[#193B63]/10 text-[#193B63] border-[#193B63]/30',
+    dotClass: 'bg-[#193B63]',
+  },
+  assigned: {
+    label: 'Assigned',
+    badgeClass: 'bg-[#193B63]/15 text-[#193B63] border-[#193B63]/40',
+    dotClass: 'bg-[#193B63]',
   },
   in_progress: {
     label: 'In Progress',
-    badgeClass: 'bg-amber-950/60 text-amber-300 border-amber-800/70',
-    dotClass: 'bg-amber-400 animate-pulse',
+    badgeClass: 'bg-[#E6B84A]/20 text-[#7A5000] border-[#E6B84A]/65',
+    dotClass: 'bg-[#E6B84A] animate-pulse',
   },
   resolved: {
     label: 'Resolved',
-    badgeClass: 'bg-emerald-950/60 text-emerald-300 border-emerald-800/70',
-    dotClass: 'bg-emerald-400',
+    badgeClass: 'bg-[#1F6E43]/10 text-[#1F6E43] border-[#1F6E43]/35',
+    dotClass: 'bg-[#1F6E43]',
   },
   dismissed: {
     label: 'Dismissed',
-    badgeClass: 'bg-zinc-800/80 text-zinc-300 border-zinc-700/80',
-    dotClass: 'bg-zinc-400',
+    badgeClass: 'bg-[#EFE9E3] text-[#534D55] border-[#DED5CD]',
+    dotClass: 'bg-[#736C75]',
   },
 };
 
 // Severity badge configuration
 const SEVERITY_CONFIG = {
   Low: {
-    badgeClass: 'bg-emerald-950/60 text-emerald-300 border-emerald-800/70',
-    icon: '🟢',
+    badgeClass: 'bg-[#193B63]/10 text-[#193B63] border-[#193B63]/30',
+    icon: '🔵',
   },
   Medium: {
-    badgeClass: 'bg-yellow-950/60 text-yellow-300 border-yellow-800/70',
+    badgeClass: 'bg-[#E6B84A]/20 text-[#7A5000] border-[#E6B84A]/65',
     icon: '🟡',
   },
   High: {
-    badgeClass: 'bg-amber-950/60 text-amber-300 border-amber-800/70',
+    badgeClass: 'bg-[#641E2B]/12 text-[#641E2B] border-[#641E2B]/35',
     icon: '🟠',
   },
   Critical: {
-    badgeClass: 'bg-red-950/70 text-red-300 border-red-800/80 font-bold',
+    badgeClass: 'bg-[#A52A3A] text-white border-[#A52A3A] font-bold',
     icon: '🔴',
   },
 };
@@ -190,7 +195,7 @@ export default function MyReportsPage() {
           <button
             onClick={fetchIncidents}
             disabled={isLoading}
-            className="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[var(--color-bg-elevated)] text-[var(--color-text-primary)] border border-[var(--color-bg-border)] hover:border-[var(--color-sand)] hover:text-[var(--color-sand)] transition-all cursor-pointer flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+            className="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[var(--color-bg-surface)] text-[#193B63] border border-[#193B63]/35 hover:border-[#193B63] transition-all cursor-pointer flex items-center gap-1.5 shadow-sm disabled:opacity-50"
             title="Refresh list"
           >
             <svg className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -201,9 +206,9 @@ export default function MyReportsPage() {
 
           <Link
             to="/report-incident"
-            className="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[var(--color-sand)] text-[#0c1612] hover:bg-[var(--color-primary-hover)] transition-all shadow-sm flex items-center gap-1.5"
+            className="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-[#A52A3A] text-white hover:bg-[#891F2D] transition-all shadow-sm flex items-center gap-1.5"
           >
-            <svg className="w-4 h-4 text-[#0c1612]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
             <span>New Report</span>
@@ -217,9 +222,8 @@ export default function MyReportsPage() {
           <span className="text-[var(--color-text-muted)] font-semibold uppercase tracking-wider">Severity Breakdown:</span>
           {/* Object.entries() + map() — CHO Lecture 13 */}
           {Object.entries(severitySummary).map(([sev, count]) => (
-            <span key={sev} className={`px-2.5 py-0.5 rounded-full font-bold border ${
-              SEVERITY_CONFIG[sev]?.badgeClass || 'bg-zinc-800 text-zinc-300 border-zinc-700'
-            }`}>
+            <span key={sev} className={`px-2.5 py-0.5 rounded-full font-bold border ${SEVERITY_CONFIG[sev]?.badgeClass || 'bg-[#EFE9E3] text-[#29252A] border-[#DED5CD]'
+              }`}>
               {SEVERITY_CONFIG[sev]?.icon} {sev}: {count}
             </span>
           ))}
@@ -255,11 +259,10 @@ export default function MyReportsPage() {
               <button
                 key={cat}
                 onClick={() => setFilterCategory(cat)}
-                className={`px-3 py-1 rounded-md font-medium border transition-all cursor-pointer whitespace-nowrap ${
-                  filterCategory === cat
-                    ? 'bg-[var(--color-sand)] text-[#0c1612] border-[var(--color-sand)] font-bold'
-                    : 'bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] border-[var(--color-bg-border)] hover:border-[var(--color-sand)]/50 hover:text-[var(--color-text-primary)]'
-                }`}
+                className={`px-3 py-1 rounded-md font-medium border transition-all cursor-pointer whitespace-nowrap ${filterCategory === cat
+                    ? 'bg-[#193B63] text-white border-[#193B63] font-bold'
+                    : 'bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] border-[var(--color-bg-border)] hover:border-[#193B63]/50 hover:text-[#193B63]'
+                  }`}
               >
                 {cat}
               </button>
@@ -275,11 +278,10 @@ export default function MyReportsPage() {
               <button
                 key={sev}
                 onClick={() => setFilterSeverity(sev)}
-                className={`px-3 py-1 rounded-md font-medium border transition-all cursor-pointer whitespace-nowrap ${
-                  filterSeverity === sev
-                    ? 'bg-[var(--color-sand)] text-[#0c1612] border-[var(--color-sand)] font-bold'
-                    : 'bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] border-[var(--color-bg-border)] hover:border-[var(--color-sand)]/50 hover:text-[var(--color-text-primary)]'
-                }`}
+                className={`px-3 py-1 rounded-md font-medium border transition-all cursor-pointer whitespace-nowrap ${filterSeverity === sev
+                    ? 'bg-[#193B63] text-white border-[#193B63] font-bold'
+                    : 'bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] border-[var(--color-bg-border)] hover:border-[#193B63]/50 hover:text-[#193B63]'
+                  }`}
               >
                 {sev}
               </button>
@@ -306,17 +308,17 @@ export default function MyReportsPage() {
 
       {/* Error State */}
       {!isLoading && error && (
-        <div className="bg-red-950/40 border border-red-800/70 rounded-xl p-6 text-center max-w-xl mx-auto space-y-4 my-8">
-          <div className="w-12 h-12 rounded-full bg-red-900/50 text-red-300 flex items-center justify-center mx-auto text-xl font-bold">
+        <div className="bg-[#A52A3A]/10 border border-[#A52A3A]/40 rounded-xl p-6 text-center max-w-xl mx-auto space-y-4 my-8">
+          <div className="w-12 h-12 rounded-full bg-[#A52A3A]/15 text-[#A52A3A] flex items-center justify-center mx-auto text-xl font-bold">
             !
           </div>
           <div className="space-y-1">
-            <h3 className="text-lg font-bold text-red-200">Unable to Load Reports</h3>
-            <p className="text-xs text-red-300/90">{error}</p>
+            <h3 className="text-lg font-bold text-[#641E2B]">Unable to Load Reports</h3>
+            <p className="text-xs text-[#A52A3A]">{error}</p>
           </div>
           <button
             onClick={fetchIncidents}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-red-800 text-white hover:bg-red-700 transition-all cursor-pointer"
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#A52A3A] text-white hover:bg-[#891F2D] transition-all cursor-pointer"
           >
             Try Again
           </button>
@@ -337,9 +339,9 @@ export default function MyReportsPage() {
           </div>
           <Link
             to="/report-incident"
-            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold bg-[var(--color-sand)] text-[#0c1612] hover:bg-[var(--color-primary-hover)] transition-all shadow-md"
+            className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-bold bg-[#A52A3A] text-white hover:bg-[#891F2D] transition-all shadow-md"
           >
-            <svg className="w-4 h-4 text-[#0c1612]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
             Report an Emergency Now
@@ -398,7 +400,7 @@ export default function MyReportsPage() {
 
                   {/* AI Classification & Severity Callout Badge */}
                   {ai && (
-                    <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-sand)]/30 rounded-lg p-3 space-y-1.5">
+                    <div className="bg-[var(--color-bg-base)] border border-[var(--color-sand)]/30 rounded-lg p-3 space-y-1.5">
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="font-semibold text-[var(--color-sand)] flex items-center gap-1">
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -460,7 +462,7 @@ export default function MyReportsPage() {
 
               <button
                 onClick={() => setSelectedIncident(null)}
-                className="w-8 h-8 rounded-lg bg-[var(--color-bg-elevated)] border border-[var(--color-bg-border)] text-[var(--color-text-secondary)] hover:text-white flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-[var(--color-bg-base)] border border-[var(--color-bg-border)] text-[var(--color-text-secondary)] hover:text-[#A52A3A] flex items-center justify-center cursor-pointer"
               >
                 ✕
               </button>
@@ -469,7 +471,7 @@ export default function MyReportsPage() {
             {/* Modal Body */}
             <div className="space-y-4 text-xs sm:text-sm">
               {/* Category & Severity Grid */}
-              <div className="grid grid-cols-2 gap-3 bg-[var(--color-bg-elevated)] p-4 rounded-xl border border-[var(--color-bg-border)]">
+              <div className="grid grid-cols-2 gap-3 bg-[var(--color-bg-base)] p-4 rounded-xl border border-[var(--color-bg-border)]">
                 <div>
                   <span className="text-[11px] uppercase tracking-wider text-[var(--color-text-muted)] font-semibold block">
                     Citizen Selected Category
@@ -491,7 +493,7 @@ export default function MyReportsPage() {
 
               {/* AI Emergency Assessment Section (Features 8 & 9) */}
               {selectedIncident.aiClassification && (
-                <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-sand)]/40 rounded-xl p-4 space-y-3">
+                <div className="bg-[var(--color-bg-base)] border border-[var(--color-sand)]/30 rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b border-[var(--color-bg-border)]">
                     <span className="text-xs font-bold text-[var(--color-sand)] flex items-center gap-1.5">
                       <svg className="w-4 h-4 text-[var(--color-sand)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -518,9 +520,8 @@ export default function MyReportsPage() {
                       <span className="text-[11px] text-[var(--color-text-muted)] uppercase font-semibold block">
                         AI Assessed Severity Priority
                       </span>
-                      <span className={`inline-block px-2.5 py-0.5 rounded text-xs font-bold border mt-0.5 ${
-                        SEVERITY_CONFIG[selectedIncident.aiClassification.severity || selectedIncident.severity]?.badgeClass
-                      }`}>
+                      <span className={`inline-block px-2.5 py-0.5 rounded text-xs font-bold border mt-0.5 ${SEVERITY_CONFIG[selectedIncident.aiClassification.severity || selectedIncident.severity]?.badgeClass
+                        }`}>
                         {SEVERITY_CONFIG[selectedIncident.aiClassification.severity || selectedIncident.severity]?.icon} {selectedIncident.aiClassification.severity || selectedIncident.severity}
                       </span>
                     </div>
@@ -539,10 +540,10 @@ export default function MyReportsPage() {
 
               {/* Feature 10: AI Safety Guidance & Recommendations */}
               {selectedIncident.safetyRecommendations && (
-                <div className="bg-[var(--color-bg-elevated)] border border-amber-800/50 rounded-xl p-4 space-y-3">
+                <div className="bg-[var(--color-bg-base)] border border-[#E6B84A]/70 rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b border-[var(--color-bg-border)]">
-                    <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
-                      <svg className="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <span className="text-xs font-bold text-[#7A5000] flex items-center gap-1.5">
+                      <svg className="w-4 h-4 text-[#E6B84A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                       </svg>
                       Emergency Safety Guidance
@@ -555,7 +556,7 @@ export default function MyReportsPage() {
                   <ul className="space-y-1.5 text-xs text-[var(--color-text-primary)]">
                     {selectedIncident.safetyRecommendations.recommendations?.map((rec, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <span className="w-5 h-5 rounded-full bg-amber-950/70 border border-amber-700/60 text-amber-300 text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <span className="w-5 h-5 rounded-full bg-[#E6B84A]/25 border border-[#E6B84A]/70 text-[#6E4700] text-[10px] font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
                         <span className="leading-snug">{rec}</span>
@@ -564,8 +565,8 @@ export default function MyReportsPage() {
                   </ul>
 
                   {selectedIncident.safetyRecommendations.warning && (
-                    <div className="bg-amber-950/40 border border-amber-800/60 rounded-lg p-2.5 text-[11px] text-amber-200/95 flex items-start gap-2 mt-2">
-                      <svg className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="bg-[#E6B84A]/18 border border-[#E6B84A]/65 rounded-lg p-2.5 text-[11px] text-[#6E4700] flex items-start gap-2 mt-2">
+                      <svg className="w-4 h-4 text-[#8A5D00] flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                       <span>{selectedIncident.safetyRecommendations.warning}</span>
@@ -579,13 +580,13 @@ export default function MyReportsPage() {
                 <span className="text-[11px] uppercase tracking-wider text-[var(--color-text-muted)] font-semibold block">
                   Detailed Description
                 </span>
-                <div className="bg-[var(--color-bg-elevated)] p-4 rounded-xl border border-[var(--color-bg-border)] text-[var(--color-text-primary)] whitespace-pre-wrap leading-relaxed">
+                <div className="bg-[var(--color-bg-base)] p-4 rounded-xl border border-[var(--color-bg-border)] text-[var(--color-text-primary)] whitespace-pre-wrap leading-relaxed">
                   {selectedIncident.description}
                 </div>
               </div>
 
               {/* Location & Coordinates */}
-              <div className="bg-[var(--color-bg-elevated)] p-4 rounded-xl border border-[var(--color-bg-border)] space-y-1">
+              <div className="bg-[var(--color-bg-base)] p-4 rounded-xl border border-[var(--color-bg-border)] space-y-1">
                 <span className="text-[11px] uppercase tracking-wider text-[var(--color-text-muted)] font-semibold block">
                   Emergency Location & Coordinates
                 </span>
@@ -598,7 +599,7 @@ export default function MyReportsPage() {
               </div>
 
               {/* Feature 15: Evidence Files */}
-              <div className="bg-[var(--color-bg-elevated)] border border-[var(--color-bg-border)] rounded-xl p-4 space-y-3">
+              <div className="bg-[var(--color-bg-base)] border border-[var(--color-bg-border)] rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--color-bg-border)]">
                   <span className="text-xs font-bold text-[var(--color-text-primary)] flex items-center gap-1.5">
                     <svg className="w-4 h-4 text-[var(--color-sand)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -614,11 +615,10 @@ export default function MyReportsPage() {
                   {/* Upload more evidence button */}
                   <label
                     htmlFor="modal-evidence-upload"
-                    className={`px-3 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-all ${
-                      evidenceUploading
+                    className={`px-3 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-all ${evidenceUploading
                         ? 'opacity-50 pointer-events-none bg-[var(--color-bg-surface)] border-[var(--color-bg-border)] text-[var(--color-text-muted)]'
                         : 'bg-[var(--color-sand)]/10 border-[var(--color-sand)]/40 text-[var(--color-sand)] hover:bg-[var(--color-sand)]/20'
-                    }`}
+                      }`}
                     title="Upload additional evidence"
                   >
                     {evidenceUploading ? 'Uploading…' : '+ Add Files'}
@@ -636,13 +636,13 @@ export default function MyReportsPage() {
 
                 {/* Upload feedback messages */}
                 {evidenceUploadError && (
-                  <p className="text-xs text-red-400 flex items-start gap-1.5">
+                  <p className="text-xs text-[#A52A3A] flex items-start gap-1.5">
                     <span className="flex-shrink-0">⚠</span>
                     <span>{evidenceUploadError}</span>
                   </p>
                 )}
                 {evidenceUploadSuccess && (
-                  <p className="text-xs text-emerald-400 flex items-start gap-1.5">
+                  <p className="text-xs text-[#1F6E43] flex items-start gap-1.5">
                     <span className="flex-shrink-0">✓</span>
                     <span>{evidenceUploadSuccess}</span>
                   </p>

@@ -24,18 +24,18 @@ import { getAllIncidents, assignIncident, updateIncidentStatus, getEvidenceUrl }
 
 // ── Status metadata helper ─────────────────────────────────────────────────────
 const STATUS_META = {
-  reported:    { label: 'Reported',     color: '#d69e3d', bg: 'rgba(214,158,61,0.12)',   icon: '🔴' },
-  assigned:    { label: 'Assigned',     color: '#4a90e2', bg: 'rgba(74,144,226,0.12)',   icon: '📋' },
-  in_progress: { label: 'In Progress',  color: '#9bb09c', bg: 'rgba(155,176,156,0.15)',  icon: '🔧' },
-  resolved:    { label: 'Resolved',     color: '#3d8b5a', bg: 'rgba(61,139,90,0.15)',    icon: '✅' },
-  dismissed:   { label: 'Dismissed',    color: '#708372', bg: 'rgba(112,131,114,0.12)',  icon: '❌' },
+  reported: { label: 'Reported', color: '#A52A3A', bg: 'rgba(165,42,58,0.10)', icon: '🔴' },
+  assigned: { label: 'Assigned', color: '#193B63', bg: 'rgba(25,59,99,0.10)', icon: '📋' },
+  in_progress: { label: 'In Progress', color: '#7A5000', bg: 'rgba(230,184,74,0.20)', icon: '🔧' },
+  resolved: { label: 'Resolved', color: '#1F6E43', bg: 'rgba(31,110,67,0.10)', icon: '✅' },
+  dismissed: { label: 'Dismissed', color: '#534D55', bg: 'rgba(83,77,85,0.10)', icon: '❌' },
 };
 
 const SEVERITY_META = {
-  Critical: { color: '#b93b3b', bg: 'rgba(185,59,59,0.15)' },
-  High:     { color: '#d69e3d', bg: 'rgba(214,158,61,0.12)' },
-  Medium:   { color: '#4a90e2', bg: 'rgba(74,144,226,0.12)' },
-  Low:      { color: '#3d8b5a', bg: 'rgba(61,139,90,0.12)' },
+  Critical: { color: '#A52A3A', bg: 'rgba(165,42,58,0.12)' },
+  High: { color: '#641E2B', bg: 'rgba(100,30,43,0.12)' },
+  Medium: { color: '#7A5000', bg: 'rgba(230,184,74,0.20)' },
+  Low: { color: '#193B63', bg: 'rgba(25,59,99,0.10)' },
 };
 
 // ── Badge component (pure presentational) ────────────────────────────────────
@@ -59,15 +59,15 @@ export default function ResponderDashboard() {
   const { user } = useAuth();
 
   // ── State ──────────────────────────────────────────────────────────────────
-  const [incidents, setIncidents]       = useState([]);
-  const [loading, setLoading]           = useState(true);
-  const [error, setError]               = useState('');
+  const [incidents, setIncidents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [actionLoading, setActionLoading] = useState({}); // { [incidentId]: 'assign'|'status'|false }
-  const [actionMsg, setActionMsg]       = useState({});   // { [incidentId]: { type: 'success'|'error', text } }
+  const [actionMsg, setActionMsg] = useState({});   // { [incidentId]: { type: 'success'|'error', text } }
   const [selectedNote, setSelectedNote] = useState({});   // { [incidentId]: string }
   const [statusFilter, setStatusFilter] = useState('all');
-  const [searchTerm, setSearchTerm]     = useState('');
-  const [expandedId, setExpandedId]     = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [expandedId, setExpandedId] = useState(null);
 
   // ── Fetch all incidents ────────────────────────────────────────────────────
   const fetchIncidents = useCallback(async () => {
@@ -109,7 +109,7 @@ export default function ResponderDashboard() {
       acc[i.status] = (acc[i.status] ?? 0) + 1;
       return acc;
     }, {}),
-  [incidents]);
+    [incidents]);
 
   // ── CHO Lecture 28: Set — deduplicate active responder IDs ─────────────────
   // Builds a Set of unique responder IDs who are assigned to open incidents.
@@ -176,7 +176,7 @@ export default function ResponderDashboard() {
     // If not assigned to current user, no transitions
     if (incident.assignedTo?._id !== user?.id && incident.assignedTo?._id !== user?._id) return [];
     const transitions = {
-      assigned:    ['in_progress', 'dismissed'],
+      assigned: ['in_progress', 'dismissed'],
       in_progress: ['resolved', 'dismissed'],
     };
     return transitions[incident.status] ?? [];
@@ -239,7 +239,7 @@ export default function ResponderDashboard() {
           textAlign: 'left',
         }}>
           <div style={{ fontSize: '1.4rem', marginBottom: '0.3rem' }}>👥</div>
-          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#72be8c' }}>
+          <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#193B63' }}>
             {activeResponderIds.size}
           </div>
           <div style={{ fontSize: '0.72rem', color: 'var(--color-text-secondary)', marginTop: '0.1rem' }}>
@@ -291,8 +291,8 @@ export default function ResponderDashboard() {
         </div>
       ) : error ? (
         <div style={{
-          background: 'rgba(185,59,59,0.12)', border: '1px solid rgba(185,59,59,0.4)',
-          borderRadius: 10, padding: '1rem 1.5rem', color: '#d85454',
+          background: 'rgba(165,42,58,0.10)', border: '1px solid rgba(165,42,58,0.38)',
+          borderRadius: 10, padding: '1rem 1.5rem', color: '#A52A3A',
         }}>
           {error}
         </div>
@@ -308,24 +308,24 @@ export default function ResponderDashboard() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {/* CHO Lecture 13: map() over filtered incidents */}
           {filtered.map(incident => {
-            const statusMeta   = STATUS_META[incident.status]   ?? STATUS_META.reported;
+            const statusMeta = STATUS_META[incident.status] ?? STATUS_META.reported;
             const severityMeta = SEVERITY_META[incident.severity] ?? {};
-            const isExpanded   = expandedId === incident._id;
-            const isMine       = (incident.assignedTo?._id === user?.id) || (incident.assignedTo?._id === user?._id);
+            const isExpanded = expandedId === incident._id;
+            const isMine = (incident.assignedTo?._id === user?.id) || (incident.assignedTo?._id === user?._id);
             const nextStatuses = getNextStatuses(incident);
-            const busy         = actionLoading[incident._id];
-            const msg          = actionMsg[incident._id];
+            const busy = actionLoading[incident._id];
+            const msg = actionMsg[incident._id];
 
             return (
               <div
                 key={incident._id}
                 style={{
                   background: 'var(--color-bg-elevated)',
-                  border: `1px solid ${isMine ? '#4a90e244' : 'var(--color-bg-border)'}`,
+                  border: `1px solid ${isMine ? 'rgba(25,59,99,0.45)' : 'var(--color-bg-border)'}`,
                   borderRadius: 14,
                   overflow: 'hidden',
                   transition: 'box-shadow 0.2s',
-                  boxShadow: isMine ? '0 0 0 1px #4a90e222' : 'none',
+                  boxShadow: isMine ? '0 0 0 1px rgba(25,59,99,0.18)' : 'none',
                 }}
               >
                 {/* ── Incident Header ── */}
@@ -343,10 +343,10 @@ export default function ResponderDashboard() {
                       <span style={{ fontWeight: 700, color: 'var(--color-primary)', fontSize: '0.95rem' }}>
                         {incident.title}
                       </span>
-                      <Badge label={incident.category} color="#9bb09c" bg="rgba(155,176,156,0.12)" />
-                      <Badge label={severityMeta.label ?? incident.severity} color={severityMeta.color ?? '#d8c7a7'} bg={severityMeta.bg ?? 'rgba(216,199,167,0.1)'} />
+                      <Badge label={incident.category} color="#193B63" bg="rgba(25,59,99,0.10)" />
+                      <Badge label={severityMeta.label ?? incident.severity} color={severityMeta.color ?? '#641E2B'} bg={severityMeta.bg ?? 'rgba(100,30,43,0.10)'} />
                       <Badge label={statusMeta.label} color={statusMeta.color} bg={statusMeta.bg} />
-                      {isMine && <Badge label="Assigned to you" color="#4a90e2" bg="rgba(74,144,226,0.15)" />}
+                      {isMine && <Badge label="Assigned to you" color="#193B63" bg="rgba(25,59,99,0.12)" />}
                     </div>
                     <div style={{ marginTop: '0.3rem', fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
                       {incident.incidentId} · {incident.location?.address ?? 'Location provided'} ·{' '}
@@ -379,7 +379,7 @@ export default function ResponderDashboard() {
                     {/* Assigned To */}
                     {incident.assignedTo && (
                       <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', marginBottom: '1rem' }}>
-                        Assigned to: <strong style={{ color: '#4a90e2' }}>
+                        Assigned to: <strong style={{ color: '#193B63' }}>
                           {incident.assignedTo.name} ({incident.assignedTo.email})
                         </strong>
                         {incident.assignedAt && ` · ${new Date(incident.assignedAt).toLocaleString()}`}
@@ -389,10 +389,10 @@ export default function ResponderDashboard() {
                     {/* AI Classification badge */}
                     {incident.aiClassification?.category && (
                       <div style={{
-                        display: 'inline-block', background: 'rgba(155,176,156,0.1)',
-                        border: '1px solid rgba(155,176,156,0.3)', borderRadius: 8,
+                        display: 'inline-block', background: 'rgba(25,59,99,0.08)',
+                        border: '1px solid rgba(25,59,99,0.28)', borderRadius: 8,
                         padding: '0.4rem 0.9rem', marginBottom: '1rem', fontSize: '0.82rem',
-                        color: 'var(--color-secondary)',
+                        color: 'var(--color-navy)',
                       }}>
                         🤖 AI: {incident.aiClassification.category} · {incident.aiClassification.severity}
                         {' '} ({Math.round((incident.aiClassification.confidence ?? 0) * 100)}% confidence)
@@ -402,10 +402,10 @@ export default function ResponderDashboard() {
                     {/* ── Action message ── */}
                     {msg && (
                       <div style={{
-                        background: msg.type === 'success' ? 'rgba(61,139,90,0.15)' : 'rgba(185,59,59,0.15)',
-                        border: `1px solid ${msg.type === 'success' ? 'rgba(61,139,90,0.4)' : 'rgba(185,59,59,0.4)'}`,
+                        background: msg.type === 'success' ? 'rgba(31,110,67,0.10)' : 'rgba(165,42,58,0.10)',
+                        border: `1px solid ${msg.type === 'success' ? 'rgba(31,110,67,0.38)' : 'rgba(165,42,58,0.38)'}`,
                         borderRadius: 8, padding: '0.5rem 1rem',
-                        color: msg.type === 'success' ? '#72be8c' : '#d85454',
+                        color: msg.type === 'success' ? '#1F6E43' : '#A52A3A',
                         fontSize: '0.85rem', marginBottom: '1rem',
                       }}>
                         {msg.type === 'success' ? '✅ ' : '⚠️ '}{msg.text}
@@ -420,8 +420,8 @@ export default function ResponderDashboard() {
                           onClick={() => handleSelfAssign(incident)}
                           disabled={busy === 'assign'}
                           style={{
-                            background: 'rgba(74,144,226,0.15)', border: '1px solid rgba(74,144,226,0.5)',
-                            color: '#4a90e2', borderRadius: 8, padding: '0.5rem 1.2rem',
+                            background: 'rgba(25,59,99,0.10)', border: '1px solid rgba(25,59,99,0.40)',
+                            color: '#193B63', borderRadius: 8, padding: '0.5rem 1.2rem',
                             cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem',
                             opacity: busy === 'assign' ? 0.7 : 1,
                           }}
@@ -437,9 +437,9 @@ export default function ResponderDashboard() {
                           onClick={() => handleStatusUpdate(incident, status)}
                           disabled={busy === 'status'}
                           style={{
-                            background: STATUS_META[status]?.bg ?? 'rgba(155,176,156,0.12)',
-                            border: `1px solid ${STATUS_META[status]?.color ?? '#9bb09c'}55`,
-                            color: STATUS_META[status]?.color ?? '#9bb09c',
+                            background: STATUS_META[status]?.bg ?? 'rgba(25,59,99,0.10)',
+                            border: `1px solid ${STATUS_META[status]?.color ?? '#193B63'}55`,
+                            color: STATUS_META[status]?.color ?? '#193B63',
                             borderRadius: 8, padding: '0.5rem 1.2rem',
                             cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem',
                             opacity: busy === 'status' ? 0.7 : 1,
@@ -458,7 +458,7 @@ export default function ResponderDashboard() {
                           onChange={e => setSelectedNote(prev => ({ ...prev, [incident._id]: e.target.value }))}
                           style={{
                             flex: 1, minWidth: 180,
-                            background: 'var(--color-bg-surface)',
+                            background: 'var(--color-bg-base)',
                             border: '1px solid var(--color-bg-border)', borderRadius: 8,
                             padding: '0.5rem 0.8rem', color: 'var(--color-text-primary)',
                             fontSize: '0.85rem', outline: 'none',
@@ -478,7 +478,7 @@ export default function ResponderDashboard() {
                             display: 'flex', gap: '0.8rem', marginBottom: '0.4rem',
                             fontSize: '0.8rem', color: 'var(--color-text-secondary)',
                           }}>
-                            <span style={{ color: STATUS_META[entry.status]?.color ?? '#9bb09c', fontWeight: 600 }}>
+                            <span style={{ color: STATUS_META[entry.status]?.color ?? '#193B63', fontWeight: 600 }}>
                               {STATUS_META[entry.status]?.icon} {entry.status}
                             </span>
                             <span style={{ color: 'var(--color-text-muted)' }}>
@@ -500,11 +500,11 @@ export default function ResponderDashboard() {
                         }}>
                           INCIDENT EVIDENCE
                           <span style={{
-                            background: 'rgba(216,199,167,0.15)',
-                            border: '1px solid rgba(216,199,167,0.3)',
+                            background: 'rgba(100,30,43,0.10)',
+                            border: '1px solid rgba(100,30,43,0.30)',
                             borderRadius: 99, padding: '1px 8px',
                             fontSize: '0.72rem', fontWeight: 700,
-                            color: 'var(--color-sand)',
+                            color: 'var(--color-brand)',
                           }}>
                             {incident.evidence.length} file{incident.evidence.length !== 1 ? 's' : ''}
                           </span>
@@ -522,12 +522,12 @@ export default function ResponderDashboard() {
                                 style={{
                                   display: 'flex', alignItems: 'center', gap: '0.7rem',
                                   padding: '0.4rem 0.7rem', borderRadius: 8,
-                                  background: 'var(--color-bg-surface)',
+                                  background: 'var(--color-bg-base)',
                                   border: '1px solid var(--color-bg-border)',
                                   textDecoration: 'none',
                                   transition: 'border-color 0.15s',
                                 }}
-                                onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'rgba(216,199,167,0.4)'; }}
+                                onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'rgba(25,59,99,0.45)'; }}
                                 onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--color-bg-border)'; }}
                               >
                                 {/* Thumbnail */}

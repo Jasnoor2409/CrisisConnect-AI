@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { choFetchDemoLogin } from '../services/authService.js';
 
 // ── Helper: extract error messages from Axios error ───────────────────────────
 const extractErrors = (error) => {
@@ -13,30 +12,15 @@ const extractErrors = (error) => {
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { login, verifySession } = useAuth();
+  const location = useLocation();
+  const { login } = useAuth();
+  const fromPath = location.state?.from?.pathname || '';
 
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [fieldErrors, setFieldErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-
-  // TEMPORARY CHO EVALUATION FETCH DEMO
-  const handleChoFetchDemo = async () => {
-    setIsLoading(true);
-    setServerError('');
-    try {
-      const data = await choFetchDemoLogin();
-      if (data.success) {
-        await verifySession();
-        navigate('/report-incident');
-      }
-    } catch (error) {
-      setServerError(error.message || 'Fetch API Demo Failed');
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   // ── Controlled input handler ────────────────────────────────────────────────
   const handleChange = (e) => {
@@ -71,8 +55,25 @@ export default function LoginPage() {
 
     setIsLoading(true);
     try {
-      await login(formData);
-      navigate('/report-incident');
+      const data = await login(formData);
+      if (data?.requiresOtp && data?.otpSessionToken) {
+        navigate('/verify-otp', {
+          state: {
+            otpSessionToken: data.otpSessionToken,
+            maskedEmail: data.maskedEmail,
+            otpExpiresIn: data.otpExpiresIn,
+            resendCooldown: data.resendCooldown,
+            initialMessage: data.message,
+            fromPath,
+          },
+        });
+        return;
+      }
+
+      const role = data?.user?.role;
+      if (role === 'admin') navigate('/admin');
+      else if (role === 'responder') navigate('/responder');
+      else navigate(fromPath || '/report-incident');
     } catch (error) {
       const errors = extractErrors(error);
       if (errors.general) {
@@ -90,13 +91,23 @@ export default function LoginPage() {
     const hasError = Boolean(fieldErrors.password);
     return (
       <div className="flex flex-col gap-1.5">
-        <label
-          htmlFor="login-password"
-          className="text-sm font-medium"
-          style={{ color: 'var(--color-text-secondary)' }}
-        >
-          Password
-        </label>
+        <div className="flex items-center justify-between">
+          <label
+            htmlFor="login-password"
+            className="text-sm font-medium"
+            style={{ color: 'var(--color-text-secondary)' }}
+          >
+            Password
+          </label>
+          <Link
+            to="/forgot-password"
+            id="forgot-password-link"
+            className="text-xs font-medium hover:underline underline-offset-2 transition-opacity hover:opacity-80"
+            style={{ color: 'var(--color-navy)' }}
+          >
+            Forgot Password?
+          </Link>
+        </div>
         <div className="relative">
           <input
             id="login-password"
@@ -111,11 +122,11 @@ export default function LoginPage() {
               'w-full rounded-lg px-4 py-3 pr-11 text-sm transition-all duration-200',
               'border focus:outline-none',
               hasError
-                ? 'border-red-700 focus:border-red-500'
-                : 'border-[var(--color-bg-border)] focus:border-[var(--color-primary)]',
+                ? 'border-[#A52A3A] focus:border-[#A52A3A]'
+                : 'border-[var(--color-bg-border)] focus:border-[var(--color-navy)]',
             ].join(' ')}
             style={{
-              background: 'var(--color-bg-surface)',
+              background: 'var(--color-bg-base)',
               color: 'var(--color-text-primary)',
             }}
           />
@@ -176,10 +187,10 @@ export default function LoginPage() {
             className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border"
             style={{
               background: 'var(--color-bg-elevated)',
-              borderColor: 'var(--color-sand)',
+              borderColor: 'var(--color-brand)',
             }}
           >
-            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" style={{ color: 'var(--color-sand)' }}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" style={{ color: 'var(--color-brand)' }}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
           </div>
@@ -188,11 +199,11 @@ export default function LoginPage() {
             className="text-2xl font-bold tracking-tight"
             style={{ color: 'var(--color-text-primary)' }}
           >
-            CrisisConnect AI
+            CrisisConnect <span style={{ color: 'var(--color-brand)' }}>AI</span>
           </h1>
           <p
             className="mt-1 text-xs font-semibold uppercase tracking-widest"
-            style={{ color: 'var(--color-sand)' }}
+            style={{ color: 'var(--color-brand)' }}
           >
             Emergency Response Platform
           </p>
@@ -204,6 +215,7 @@ export default function LoginPage() {
           style={{
             background: 'var(--color-bg-elevated)',
             borderColor: 'var(--color-bg-border)',
+            boxShadow: '0 12px 32px rgba(41, 37, 42, 0.08)',
           }}
         >
           <div className="mb-6">
@@ -227,7 +239,7 @@ export default function LoginPage() {
               className="mb-5 flex items-start gap-3 rounded-lg border px-4 py-3"
               role="alert"
               style={{
-                background: 'rgba(185,59,59,0.15)',
+                background: 'rgba(165,42,58,0.10)',
                 borderColor: 'var(--color-error)',
               }}
             >
@@ -266,11 +278,11 @@ export default function LoginPage() {
                   'w-full rounded-lg px-4 py-3 text-sm transition-all duration-200',
                   'border focus:outline-none',
                   fieldErrors.email
-                    ? 'border-red-700 focus:border-red-500'
-                    : 'border-[var(--color-bg-border)] focus:border-[var(--color-sand)]',
+                    ? 'border-[#A52A3A] focus:border-[#A52A3A]'
+                    : 'border-[var(--color-bg-border)] focus:border-[var(--color-navy)]',
                 ].join(' ')}
                 style={{
-                  background: 'var(--color-bg-surface)',
+                  background: 'var(--color-bg-base)',
                   color: 'var(--color-text-primary)',
                 }}
               />
@@ -291,11 +303,11 @@ export default function LoginPage() {
               disabled={isLoading}
               className="mt-1 flex w-full items-center justify-center gap-2 rounded-lg px-6 py-3 text-sm font-bold transition-all duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer shadow-md"
               style={{
-                background: isLoading ? 'var(--color-primary-light)' : 'var(--color-sand)',
-                color: '#0c1612',
+                background: isLoading ? 'var(--color-primary-light)' : 'var(--color-crimson)',
+                color: '#FFFFFF',
               }}
-              onMouseEnter={(e) => { if (!isLoading) e.currentTarget.style.background = 'var(--color-primary-hover)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = isLoading ? 'var(--color-primary-light)' : 'var(--color-sand)'; }}
+              onMouseEnter={(e) => { if (!isLoading) e.currentTarget.style.background = 'var(--color-crimson-hover)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.background = isLoading ? 'var(--color-primary-light)' : 'var(--color-crimson)'; }}
             >
               {isLoading ? (
                 <>
@@ -324,30 +336,14 @@ export default function LoginPage() {
           <Link
             to="/register"
             id="register-link"
-            className="flex w-full items-center justify-center rounded-lg border px-6 py-3 text-sm font-medium transition-all duration-200 hover:opacity-80"
+            className="flex w-full items-center justify-center rounded-lg border px-6 py-3 text-sm font-semibold transition-all duration-200 hover:opacity-85"
             style={{
-              borderColor: 'var(--color-bg-border)',
-              color: 'var(--color-text-secondary)',
+              borderColor: 'var(--color-navy)',
+              color: 'var(--color-navy)',
             }}
           >
             Create an account
           </Link>
-
-          {/* TEMPORARY CHO EVALUATION FETCH DEMO */}
-          <div className="mt-4 pt-4 border-t border-[var(--color-bg-border)]/60 text-center">
-            <button
-              type="button"
-              id="cho-fetch-demo-btn"
-              onClick={handleChoFetchDemo}
-              disabled={isLoading}
-              className="w-full py-2.5 px-4 rounded-lg text-xs font-semibold bg-emerald-950/60 text-emerald-400 border border-emerald-700/60 hover:bg-emerald-900/60 transition-all cursor-pointer flex items-center justify-center gap-2"
-            >
-              <span>⚡ Demo Login (Fetch API Demo - CHO Evaluation)</span>
-            </button>
-            <span className="text-[10px] text-[var(--color-text-muted)] block mt-1">
-              Demonstrates native Fetch API & Promise chaining (.then/.catch)
-            </span>
-          </div>
         </div>
 
         {/* ── Footer note ───────────────────────────────────────────────── */}

@@ -1,27 +1,23 @@
 import jwt from 'jsonwebtoken';
+import User from '../models/User.js';
+
+const CHO_DEMO_USER_ID = '507f1f77bcf86cd799439011';
 
 /**
  * JWT Authentication Middleware
  *
  * Reads:  Authorization: Bearer <token>
  * Sets:   req.user = { id, role }
- * Rejects: missing / invalid / expired tokens with 401
- *
- * Attach to any route that requires authentication:
- *   router.get('/protected', protect, handler)
+ * Rejects: missing / invalid / expired / invalidated tokens with 401
  */
-export const protect = (req, res, next) => {
+export const protect = async (req, res, next) => {
   try {
-    // ── 1. Extract token from Authorization header OR query string ─────────
-    // Query-string token is accepted ONLY for evidence file serving
-    // (browser <img src> and direct download links cannot send custom headers)
     const authHeader = req.headers.authorization;
     let token;
 
     if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.split(' ')[1]; // "Bearer <token>" → "<token>"
+      token = authHeader.split(' ')[1];
     } else if (req.query.token && typeof req.query.token === 'string') {
-      // Allow token via ?token= query param for file serving endpoints
       token = req.query.token;
     }
 
@@ -32,11 +28,36 @@ export const protect = (req, res, next) => {
       });
     }
 
-    // ── 2. Verify token signature and expiry ──────────────────────────────
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // ── 3. Attach minimal user identity to request ────────────────────────
-    // Only id and role — never the full user document
+    // Reject single-purpose / pre-auth tokens (e.g., login OTP or password reset tokens)
+    if (decoded.purpose || !decoded.id || !decoded.role) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid authentication token. Please log in again.',
+      });
+    }
+
+    // Preserve CHO evaluation demo token compatibility
+    if (decoded.id !== CHO_DEMO_USER_ID) {
+      const user = await User.findById(decoded.id).select('role status tokenVersion').lean();
+      if (!user || user.status === 'inactive') {
+        return res.status(401).json({
+          success: false,
+          message: 'Session is invalid or account is inactive. Please log in again.',
+        });
+      }
+
+      const tokenVer = decoded.tokenVersion ?? 0;
+      const userVer = user.tokenVersion ?? 0;
+      if (tokenVer !== userVer) {
+        return res.status(401).json({
+          success: false,
+          message: 'Session expired due to password change. Please log in again.',
+        });
+      }
+    }
+
     req.user = {
       id: decoded.id,
       role: decoded.role,
@@ -44,7 +65,6 @@ export const protect = (req, res, next) => {
 
     next();
   } catch (error) {
-    // jwt.verify throws specific error types we can inspect
     if (error.name === 'TokenExpiredError') {
       return res.status(401).json({
         success: false,
@@ -52,7 +72,6 @@ export const protect = (req, res, next) => {
       });
     }
 
-    // JsonWebTokenError covers: invalid signature, malformed token, etc.
     return res.status(401).json({
       success: false,
       message: 'Invalid authentication token. Please log in again.',

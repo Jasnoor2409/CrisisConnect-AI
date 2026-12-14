@@ -166,22 +166,22 @@ export default function MapPicker({ location, onChange }) {
       {/* Action Header & Locate Button */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <label className="text-xs uppercase tracking-wider font-semibold text-[var(--color-text-secondary)]">
-          Select Incident Location on Map <span className="text-red-400">*</span>
+          Select Incident Location on Map <span className="text-[#A52A3A]">*</span>
         </label>
         <button
           type="button"
           onClick={handleUseCurrentLocation}
           disabled={isGeolocating}
-          className="self-start sm:self-auto px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-bg-surface)] text-[var(--color-sand)] border border-[var(--color-bg-border)] hover:border-[var(--color-sand)] transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+          className="self-start sm:self-auto px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-bg-surface)] text-[#193B63] border border-[#193B63]/35 hover:border-[#193B63] transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
         >
           {isGeolocating ? (
             <>
-              <div className="w-3 h-3 rounded-full border-2 border-[var(--color-sand)] border-t-transparent animate-spin"></div>
+              <div className="w-3 h-3 rounded-full border-2 border-[#193B63] border-t-transparent animate-spin"></div>
               Locating...
             </>
           ) : (
             <>
-              <svg className="w-3.5 h-3.5 text-[var(--color-sand)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-3.5 h-3.5 text-[#193B63]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
@@ -192,7 +192,7 @@ export default function MapPicker({ location, onChange }) {
       </div>
 
       {geoError && (
-        <p className="text-xs text-red-300 bg-red-950/40 p-2 rounded border border-red-800/60">
+        <p className="text-xs text-[#A52A3A] bg-[#A52A3A]/10 p-2 rounded border border-[#A52A3A]/35">
           {geoError}
         </p>
       )}
@@ -206,13 +206,13 @@ export default function MapPicker({ location, onChange }) {
       </div>
 
       {/* Selected Coordinates & Address Preview */}
-      <div className="p-3.5 rounded-lg bg-[var(--color-bg-elevated)] border border-[var(--color-bg-border)] space-y-2">
+      <div className="p-3.5 rounded-lg bg-[var(--color-bg-base)] border border-[var(--color-bg-border)] space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[var(--color-sand)]"></span>
+            <span className="w-2 h-2 rounded-full bg-[#641E2B]"></span>
             Selected Coordinates
           </span>
-          <span className="text-xs font-mono text-[var(--color-sand)] bg-[var(--color-sand)]/10 px-2 py-0.5 rounded border border-[var(--color-sand)]/30 font-semibold">
+          <span className="text-xs font-mono text-[#641E2B] bg-[var(--color-header-tint)] px-2.5 py-0.5 rounded border border-[#641E2B]/20 font-semibold">
             Lat: {currentLat.toFixed(5)}, Lng: {currentLng.toFixed(5)}
           </span>
         </div>
@@ -220,7 +220,7 @@ export default function MapPicker({ location, onChange }) {
         {/* Address Input field for optional user customization */}
         <div>
           <label htmlFor="location-address" className="text-[11px] text-[var(--color-text-secondary)] font-medium">
-            Readable Location / Address {isGeocoding && <span className="text-xs text-[var(--color-sand)]">(resolving address...)</span>}
+            Readable Location / Address {isGeocoding && <span className="text-xs text-[#193B63]">(resolving address...)</span>}
           </label>
           <input
             id="location-address"
@@ -228,7 +228,7 @@ export default function MapPicker({ location, onChange }) {
             value={location?.address || ''}
             onChange={(e) => onChange({ ...location, address: e.target.value })}
             placeholder="Address or landmark description..."
-            className="w-full mt-1 px-3 py-2 rounded-lg text-xs bg-[var(--color-bg-surface)] border border-[var(--color-bg-border)] text-[var(--color-text-primary)] focus:outline-none focus:border-[var(--color-sand)] transition-all"
+            className="w-full mt-1 px-3 py-2 rounded-lg text-xs bg-[var(--color-bg-surface)] border border-[var(--color-bg-border)] text-[var(--color-text-primary)] focus:outline-none focus:border-[#193B63] transition-all"
           />
         </div>
       </div>
