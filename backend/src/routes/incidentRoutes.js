@@ -14,6 +14,9 @@ import {
   getIncidentById,
   assignIncident,
   updateIncidentStatus,
+  signEvidenceUpload,
+  confirmDirectEvidenceUpload,
+  abortDirectEvidenceUpload,
   uploadEvidence,
   serveEvidence,
 } from '../controllers/incidentController.js';
@@ -57,7 +60,12 @@ router.patch(
   updateIncidentStatus
 );
 
-// ── Feature 15: POST /api/incidents/:id/evidence — Upload evidence files ─────
+// ── Feature 15: Direct signed Cloudinary upload & upload lifecycle ────────────
+router.post('/:id/evidence/sign', protect, signEvidenceUpload);
+router.post('/:id/evidence/confirm', protect, confirmDirectEvidenceUpload);
+router.post('/:id/evidence/abort', protect, abortDirectEvidenceUpload);
+
+// ── Feature 15: POST /api/incidents/:id/evidence — Multipart upload (local/fallback)
 // Multer handles up to 5 files with the field name 'evidence'
 router.post(
   '/:id/evidence',
@@ -66,7 +74,7 @@ router.post(
   uploadEvidence
 );
 
-// ── Feature 15: GET /api/incidents/:id/evidence/:filename — Serve file ────────
+// ── Feature 15: GET /api/incidents/:id/evidence/:filename — Stream file ───────
 router.get('/:id/evidence/:filename', protect, serveEvidence);
 
 export default router;

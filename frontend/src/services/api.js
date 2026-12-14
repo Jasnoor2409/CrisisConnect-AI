@@ -1,13 +1,16 @@
 import axios from 'axios';
 
 // Base Axios instance for all API calls.
-// In dev, Vite proxies /api → http://localhost:5000 so no hardcoded host is needed.
+// In dev, Vite proxies /api → http://localhost:5000; in production on Vercel,
+// VITE_API_URL points to the deployed backend API (e.g. https://crisisconnect-backend.vercel.app/api).
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: 25000,
 });
 
 // ── Request Interceptor: Attach JWT Bearer Token if present ───────────────────

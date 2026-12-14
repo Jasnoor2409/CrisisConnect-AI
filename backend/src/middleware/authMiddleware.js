@@ -17,8 +17,6 @@ export const protect = async (req, res, next) => {
 
     if (authHeader && authHeader.startsWith('Bearer ')) {
       token = authHeader.split(' ')[1];
-    } else if (req.query.token && typeof req.query.token === 'string') {
-      token = req.query.token;
     }
 
     if (!token) {
@@ -38,8 +36,11 @@ export const protect = async (req, res, next) => {
       });
     }
 
-    // Preserve CHO evaluation demo token compatibility
-    if (decoded.id !== CHO_DEMO_USER_ID) {
+    // Preserve CHO evaluation demo token compatibility strictly outside production
+    const allowDemoBypass =
+      process.env.NODE_ENV !== 'production' && decoded.id === CHO_DEMO_USER_ID;
+
+    if (!allowDemoBypass) {
       const user = await User.findById(decoded.id).select('role status tokenVersion').lean();
       if (!user || user.status === 'inactive') {
         return res.status(401).json({

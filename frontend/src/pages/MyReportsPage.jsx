@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { getMyIncidents, uploadEvidence, getEvidenceUrl } from '../services/incidentService.js';
+import { getMyIncidents, uploadEvidence } from '../services/incidentService.js';
+import EvidenceAttachmentItem from '../components/EvidenceAttachmentItem.jsx';
 
 // Status badge configuration
 const STATUS_CONFIG = {
@@ -100,6 +101,7 @@ export default function MyReportsPage() {
   const handleModalEvidenceUpload = async (e) => {
     if (!selectedIncident) return;
     const files = Array.from(e.target.files || []);
+    e.target.value = '';
     if (!files.length) return;
     setEvidenceUploading(true);
     setEvidenceUploadError('');
@@ -651,46 +653,14 @@ export default function MyReportsPage() {
                 {/* Evidence file list */}
                 {selectedIncident.evidence?.length > 0 ? (
                   <div className="grid grid-cols-1 gap-2">
-                    {selectedIncident.evidence.map((ev) => {
-                      const isImage = ev.mimetype?.startsWith('image/');
-                      const evidenceUrl = getEvidenceUrl(selectedIncident._id, ev.filename);
-                      return (
-                        <a
-                          key={ev._id || ev.filename}
-                          href={evidenceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 px-3 py-2 rounded-lg bg-[var(--color-bg-surface)] border border-[var(--color-bg-border)] hover:border-[var(--color-sand)]/40 transition-all group"
-                        >
-                          <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-[var(--color-bg-elevated)] border border-[var(--color-bg-border)] flex items-center justify-center">
-                            {isImage ? (
-                              <img
-                                src={evidenceUrl}
-                                alt={ev.originalName}
-                                className="w-full h-full object-cover"
-                                onError={(e) => { e.target.style.display = 'none'; }}
-                              />
-                            ) : (
-                              <svg className="w-5 h-5 text-[var(--color-sand)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                              </svg>
-                            )}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-sand)] truncate transition-colors" title={ev.originalName}>
-                              {ev.originalName}
-                            </p>
-                            <p className="text-[11px] text-[var(--color-text-muted)]">
-                              {(ev.size / 1024 / 1024).toFixed(2)} MB · {ev.mimetype?.split('/')[1]?.toUpperCase()}
-                              {ev.uploadedAt && ` · ${new Date(ev.uploadedAt).toLocaleDateString()}`}
-                            </p>
-                          </div>
-                          <svg className="w-4 h-4 text-[var(--color-text-muted)] group-hover:text-[var(--color-sand)] flex-shrink-0 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                          </svg>
-                        </a>
-                      );
-                    })}
+                    {selectedIncident.evidence.map((ev) => (
+                      <EvidenceAttachmentItem
+                        key={ev._id || ev.filename}
+                        incidentId={selectedIncident._id}
+                        evidence={ev}
+                        variant="card"
+                      />
+                    ))}
                   </div>
                 ) : (
                   <p className="text-xs text-[var(--color-text-muted)] italic">

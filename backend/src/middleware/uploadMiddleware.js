@@ -1,30 +1,21 @@
 /**
  * Multer Upload Middleware — CrisisConnect AI
  *
- * CHO Lecture 58: Multer file uploads, file validation, safe naming.
- *
- * Handles evidence file attachments for emergency incidents.
- * Files are stored in the local /uploads/evidence directory.
- * The storage layer is abstracted so it can be swapped for S3/GCS later.
+ * Uses memoryStorage so multipart uploads work reliably in serverless
+ * environments before streaming to Cloudinary or local disk.
+ * Direct browser -> Cloudinary uploads allow up to 10 MB per file;
+ * serverless multipart requests enforce <= 4 MB to stay under Vercel's 4.5 MB limit.
  */
 
 import multer from 'multer';
 import path from 'path';
-import fs from 'fs';
 import { fileURLToPath } from 'url';
 
-// ── Resolve __dirname for ES Modules (CHO Lecture 51) ─────────────────────────
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// ── Ensure upload directory exists (CHO Lecture 51: fs module) ───────────────
 const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads', 'evidence');
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-}
 
-// ── Allowed MIME types and extensions ────────────────────────────────────────
-// Dual-layer validation: check both mimetype and extension (never trust MIME alone)
 const ALLOWED_MIME_TYPES = [
   'image/jpeg',
   'image/png',
@@ -35,54 +26,65 @@ const ALLOWED_MIME_TYPES = [
 
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.pdf'];
 
-// Maximum file size: 10 MB
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_FILES = 5;
+const MAX_DIRECT_FILE_SIZE = 10 * 1024 * 1024; // 10 MB direct-to-Cloudinary limit
+const MAX_MULTIPART_FILE_SIZE = process.env.VERCEL
+  ? 4 * 1024 * 1024 // Stay safely within Vercel 4.5 MB request body limit
+  : MAX_DIRECT_FILE_SIZE;
 
-// ── Disk Storage Configuration ────────────────────────────────────────────────
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    cb(null, UPLOAD_DIR);
-  },
+// Backward-compatible alias
+const MAX_FILE_SIZE = MAX_DIRECT_FILE_SIZE;
 
-  /**
-   * Generate a safe filename: timestamp + random hex to prevent collisions.
-   * Never use the original filename directly — prevents path traversal attacks.
-   * CHO Lecture 58: Safe file naming.
-   */
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const safeName = `evidence_${Date.now()}_${Math.random().toString(16).slice(2, 10)}${ext}`;
-    cb(null, safeName);
-  },
-});
+export function generateSafeFilename(originalName = '') {
+  const ext = path.extname(originalName).toLowerCase();
+  return `evidence_${Date.now()}_${Math.random().toString(16).slice(2, 10)}${ext}`;
+}
 
-// ── File Filter: Validate type and extension ──────────────────────────────────
+export function validateEvidenceDescriptor({ originalName, mimetype, size, maxSize = MAX_DIRECT_FILE_SIZE }) {
+  if (!originalName || typeof originalName !== 'string' || !originalName.trim()) {
+    return 'File name is required.';
+  }
+  const ext = path.extname(originalName).toLowerCase();
+  if (!ALLOWED_MIME_TYPES.includes(mimetype) || !ALLOWED_EXTENSIONS.includes(ext)) {
+    return `Invalid file type for "${originalName}". Allowed types: JPEG, PNG, WebP, GIF, PDF.`;
+  }
+  if (typeof size !== 'number' || Number.isNaN(size) || size <= 0) {
+    return `Invalid file size for "${originalName}".`;
+  }
+  if (size > maxSize) {
+    const mbLimit = Math.round((maxSize / (1024 * 1024)) * 10) / 10;
+    return `"${originalName}" exceeds the maximum allowed size of ${mbLimit} MB.`;
+  }
+  return null;
+}
+
 const fileFilter = (_req, file, cb) => {
   const ext = path.extname(file.originalname).toLowerCase();
-
-  // Check both MIME type AND extension (dual-layer)
   const mimeOk = ALLOWED_MIME_TYPES.includes(file.mimetype);
   const extOk = ALLOWED_EXTENSIONS.includes(ext);
 
   if (mimeOk && extOk) {
-    cb(null, true); // accept file
+    cb(null, true);
   } else {
-    cb(
-      new Error(`Invalid file type. Allowed types: JPEG, PNG, WebP, GIF, PDF.`),
-      false // reject file
-    );
+    cb(new Error('Invalid file type. Allowed types: JPEG, PNG, WebP, GIF, PDF.'), false);
   }
 };
 
-// ── Multer Instance ───────────────────────────────────────────────────────────
 export const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   fileFilter,
   limits: {
-    fileSize: MAX_FILE_SIZE,
-    files: 5, // max 5 files per upload
+    fileSize: MAX_MULTIPART_FILE_SIZE,
+    files: MAX_FILES,
   },
 });
 
-// ── Export constants for use in controller ────────────────────────────────────
-export { UPLOAD_DIR, MAX_FILE_SIZE };
+export {
+  UPLOAD_DIR,
+  MAX_FILE_SIZE,
+  MAX_DIRECT_FILE_SIZE,
+  MAX_MULTIPART_FILE_SIZE,
+  MAX_FILES,
+  ALLOWED_MIME_TYPES,
+  ALLOWED_EXTENSIONS,
+};

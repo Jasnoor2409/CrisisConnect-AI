@@ -5,7 +5,7 @@ import {
   assignAdminIncident,
   getAllUsers,
 } from '../services/adminService.js';
-import { getEvidenceUrl } from '../services/incidentService.js';
+import EvidenceAttachmentItem from './EvidenceAttachmentItem.jsx';
 
 const STATUS_META = {
   reported:    { label: 'Reported',    color: '#A52A3A', bg: 'rgba(165,42,58,0.10)' },
@@ -711,24 +711,12 @@ export default function IncidentManagementPanel({ onIncidentsChanged }) {
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                     {selectedIncident.evidence.map((ev) => (
-                      <a
+                      <EvidenceAttachmentItem
                         key={ev._id || ev.filename}
-                        href={getEvidenceUrl(selectedIncident._id, ev.filename)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          padding: '0.4rem 0.75rem',
-                          borderRadius: 8,
-                          border: '1px solid var(--color-navy)',
-                          background: 'var(--color-bg-base)',
-                          color: 'var(--color-navy)',
-                          fontSize: '0.78rem',
-                          fontWeight: 600,
-                          textDecoration: 'none',
-                        }}
-                      >
-                        📎 {ev.originalName}
-                      </a>
+                        incidentId={selectedIncident._id}
+                        evidence={ev}
+                        variant="chip"
+                      />
                     ))}
                   </div>
                 </div>

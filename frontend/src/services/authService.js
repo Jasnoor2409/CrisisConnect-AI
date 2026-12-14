@@ -1,4 +1,4 @@
-import api from './api.js';
+import api, { API_BASE_URL } from './api.js';
 
 // ── localStorage keys ─────────────────────────────────────────────────────────
 // Namespaced to avoid collisions with other apps on the same origin
@@ -78,9 +78,8 @@ export const resetPassword = async (data) => {
 export const choFetchDemoLogin = (
   demoCredentials = { email: 'demo@crisisconnect.ai', password: 'DemoPass123!' }
 ) => {
-  const BASE_URL = '/api';
   return window
-    .fetch(`${BASE_URL}/auth/cho-demo-login`, {
+    .fetch(`${API_BASE_URL}/auth/cho-demo-login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

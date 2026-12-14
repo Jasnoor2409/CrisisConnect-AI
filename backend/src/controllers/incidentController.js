@@ -13,9 +13,29 @@
 
 import path from 'path';
 import fs from 'fs';
-import Incident from '../models/Incident.js';
+import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
+import Incident, {
+  sanitizeEvidenceList,
+  sanitizeIncidentForResponse,
+} from '../models/Incident.js';
 import { analyzeIncident } from '../services/aiClassificationService.js';
-import { UPLOAD_DIR } from '../middleware/uploadMiddleware.js';
+import {
+  UPLOAD_DIR,
+  MAX_FILES,
+  MAX_DIRECT_FILE_SIZE,
+  MAX_MULTIPART_FILE_SIZE,
+  generateSafeFilename,
+  validateEvidenceDescriptor,
+} from '../middleware/uploadMiddleware.js';
+import {
+  isCloudinaryConfigured,
+  createSignedDirectUploadParams,
+  uploadBufferToCloudinary,
+  verifyCloudinaryAsset,
+  getSignedEvidenceDownloadUrl,
+  deleteFromCloudinary,
+} from '../services/cloudinaryService.js';
 
 // Allowed values (CHO Lecture 3: constants as named identifiers)
 const ALLOWED_CATEGORIES = ['Accident', 'Fire', 'Medical Emergency', 'Crime', 'Natural Disaster', 'Other'];
@@ -214,7 +234,11 @@ export const getMyIncidents = async (req, res) => {
       .populate('assignedTo', 'name email role') // CHO Lecture 59: populate()
       .lean();
 
-    return res.status(200).json({ success: true, count: incidents.length, incidents });
+    return res.status(200).json({
+      success: true,
+      count: incidents.length,
+      incidents: incidents.map(sanitizeIncidentForResponse),
+    });
   } catch (error) {
     console.error('Get My Incidents error:', error);
     return res.status(500).json({ success: false, message: 'Server error retrieving incident history.' });
@@ -282,7 +306,7 @@ export const getAllIncidents = async (req, res) => {
       total,
       page,
       totalPages: Math.ceil(total / limit),
-      incidents,
+      incidents: incidents.map(sanitizeIncidentForResponse),
     });
   } catch (error) {
     console.error('Get All Incidents error:', error);
@@ -330,7 +354,10 @@ export const getIncidentById = async (req, res) => {
       });
     }
 
-    return res.status(200).json({ success: true, incident });
+    return res.status(200).json({
+      success: true,
+      incident: sanitizeIncidentForResponse(incident),
+    });
   } catch (error) {
     console.error('Get Incident By ID error:', error);
     return res.status(500).json({ success: false, message: 'Server error retrieving incident details.' });
@@ -506,24 +533,309 @@ export const updateIncidentStatus = async (req, res) => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// FEATURE 15: POST /api/incidents/:id/evidence — Upload evidence files
+// FEATURE 15: POST /api/incidents/:id/evidence/sign — Issue direct upload signatures
+// ─────────────────────────────────────────────────────────────────────────────
+export const signEvidenceUpload = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid incident ID format.' });
+    }
+
+    const incident = await Incident.findById(id);
+    if (!incident) {
+      return res.status(404).json({ success: false, message: 'Incident not found.' });
+    }
+
+    if (req.user.role === 'citizen' && incident.reportedBy.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only upload evidence to your own incidents.',
+      });
+    }
+
+    const { files } = req.body || {};
+    if (!Array.isArray(files) || files.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select at least 1 evidence file to upload.',
+      });
+    }
+
+    if (files.length > MAX_FILES) {
+      return res.status(400).json({
+        success: false,
+        message: `Too many files selected. Maximum ${MAX_FILES} files allowed per upload.`,
+      });
+    }
+
+    const useCloudinary = isCloudinaryConfigured();
+    if (!useCloudinary && process.env.VERCEL) {
+      return res.status(500).json({
+        success: false,
+        message: 'Cloud evidence storage is not configured. Please set Cloudinary environment variables.',
+      });
+    }
+
+    const effectiveMaxSize = useCloudinary ? MAX_DIRECT_FILE_SIZE : MAX_MULTIPART_FILE_SIZE;
+
+    for (const file of files) {
+      const validationError = validateEvidenceDescriptor({
+        originalName: file?.originalName,
+        mimetype: file?.mimetype,
+        size: Number(file?.size),
+        maxSize: effectiveMaxSize,
+      });
+      if (validationError) {
+        return res.status(400).json({ success: false, message: validationError });
+      }
+    }
+
+    if (!useCloudinary) {
+      return res.status(200).json({
+        success: true,
+        mode: 'local',
+        maxFileSize: effectiveMaxSize,
+      });
+    }
+
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: 'Server authentication configuration is incomplete.',
+      });
+    }
+
+    const uploads = files.map((file) => {
+      const safeFilename = generateSafeFilename(file.originalName);
+      const signed = createSignedDirectUploadParams({
+        mimetype: file.mimetype,
+        safeFilename,
+      });
+      return {
+        originalName: file.originalName.trim(),
+        filename: safeFilename,
+        mimetype: file.mimetype,
+        size: Number(file.size),
+        uploadUrl: signed.uploadUrl,
+        cloudName: signed.cloudName,
+        apiKey: signed.apiKey,
+        timestamp: signed.timestamp,
+        signature: signed.signature,
+        folder: signed.folder,
+        publicId: signed.publicId,
+        fullPublicId: signed.fullPublicId,
+        resourceType: signed.resourceType,
+        type: signed.type,
+      };
+    });
+
+    const uploadToken = jwt.sign(
+      {
+        purpose: 'evidence_upload_confirm',
+        incidentId: incident._id.toString(),
+        userId: req.user.id,
+        files: uploads.map((u) => ({
+          originalName: u.originalName,
+          filename: u.filename,
+          mimetype: u.mimetype,
+          size: u.size,
+          fullPublicId: u.fullPublicId,
+          resourceType: u.resourceType,
+        })),
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: '10m' }
+    );
+
+    return res.status(200).json({
+      success: true,
+      mode: 'cloudinary',
+      maxFileSize: effectiveMaxSize,
+      uploadToken,
+      uploads: uploads.map(({ fullPublicId: _hidden, ...clientFields }) => clientFields),
+    });
+  } catch (error) {
+    console.error('Sign Evidence Upload error:', error);
+    return res.status(500).json({ success: false, message: 'Server error preparing evidence upload.' });
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FEATURE 15: POST /api/incidents/:id/evidence/confirm — Verify assets & save DB
+// ─────────────────────────────────────────────────────────────────────────────
+export const confirmDirectEvidenceUpload = async (req, res) => {
+  let decoded = null;
+
+  try {
+    const { id } = req.params;
+    const { uploadToken, uploadedAssets } = req.body || {};
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid incident ID format.' });
+    }
+
+    if (!uploadToken || typeof uploadToken !== 'string') {
+      return res.status(400).json({ success: false, message: 'Upload verification token is required.' });
+    }
+
+    try {
+      decoded = jwt.verify(uploadToken, process.env.JWT_SECRET);
+    } catch {
+      return res.status(401).json({
+        success: false,
+        message: 'Upload verification token expired or invalid. Please retry the upload.',
+      });
+    }
+
+    if (
+      decoded.purpose !== 'evidence_upload_confirm' ||
+      decoded.incidentId !== id ||
+      decoded.userId !== req.user.id
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'Upload verification token does not match this incident or user.',
+      });
+    }
+
+    const incident = await Incident.findById(id).select('+evidence.publicId');
+    if (!incident) {
+      return res.status(404).json({ success: false, message: 'Incident not found.' });
+    }
+
+    if (req.user.role === 'citizen' && incident.reportedBy.toString() !== req.user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only upload evidence to your own incidents.',
+      });
+    }
+
+    if (!Array.isArray(uploadedAssets) || uploadedAssets.length === 0) {
+      return res.status(400).json({ success: false, message: 'No uploaded assets provided for confirmation.' });
+    }
+
+    const expectedByFilename = new Map((decoded.files || []).map((f) => [f.filename, f]));
+    const verifiedEntries = [];
+
+    for (const asset of uploadedAssets) {
+      const spec = expectedByFilename.get(asset?.filename);
+      if (!spec || asset?.publicId !== spec.fullPublicId) {
+        throw new Error('Uploaded asset does not match signed upload authorization.');
+      }
+      if (incident.evidence.some((e) => e.publicId === spec.fullPublicId || e.filename === spec.filename)) {
+        return res.status(409).json({
+          success: false,
+          message: 'These evidence files have already been recorded for this incident.',
+        });
+      }
+
+      const verified = await verifyCloudinaryAsset({
+        publicId: spec.fullPublicId,
+        resourceType: spec.resourceType,
+        maxBytes: MAX_DIRECT_FILE_SIZE,
+      });
+
+      verifiedEntries.push({
+        originalName: spec.originalName,
+        filename: spec.filename,
+        mimetype: spec.mimetype,
+        size: verified.bytes || spec.size,
+        url: verified.url,
+        publicId: verified.publicId,
+        resourceType: verified.resourceType,
+        storageProvider: 'cloudinary',
+        uploadedBy: req.user.id,
+        uploadedAt: new Date(),
+      });
+    }
+
+    incident.evidence.push(...verifiedEntries);
+    await incident.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `${verifiedEntries.length} evidence file(s) uploaded successfully.`,
+      evidence: sanitizeEvidenceList(verifiedEntries),
+    });
+  } catch (error) {
+    // Clean up any verified/uploaded Cloudinary assets belonging to this failed batch
+    if (decoded?.files) {
+      await Promise.all(
+        decoded.files.map((f) => deleteFromCloudinary(f.fullPublicId, f.resourceType))
+      );
+    }
+    console.error('Confirm Direct Evidence error:', error);
+    return res.status(400).json({
+      success: false,
+      message: error.message || 'Evidence upload verification failed.',
+    });
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FEATURE 15: POST /api/incidents/:id/evidence/abort — Clean up abandoned uploads
+// ─────────────────────────────────────────────────────────────────────────────
+export const abortDirectEvidenceUpload = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { uploadToken, publicIds } = req.body || {};
+
+    if (!uploadToken || typeof uploadToken !== 'string') {
+      return res.status(400).json({ success: false, message: 'Upload token is required.' });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(uploadToken, process.env.JWT_SECRET);
+    } catch {
+      return res.status(401).json({ success: false, message: 'Invalid or expired upload token.' });
+    }
+
+    if (
+      decoded.purpose !== 'evidence_upload_confirm' ||
+      decoded.incidentId !== id ||
+      decoded.userId !== req.user.id
+    ) {
+      return res.status(403).json({ success: false, message: 'Unauthorized abort request.' });
+    }
+
+    const requested = Array.isArray(publicIds) ? new Set(publicIds) : null;
+    const targets = (decoded.files || []).filter(
+      (f) => !requested || requested.has(f.fullPublicId)
+    );
+
+    await Promise.all(targets.map((f) => deleteFromCloudinary(f.fullPublicId, f.resourceType)));
+
+    return res.status(200).json({
+      success: true,
+      message: 'Abandoned upload assets cleaned up.',
+      cleaned: targets.length,
+    });
+  } catch (error) {
+    console.error('Abort Direct Evidence error:', error);
+    return res.status(500).json({ success: false, message: 'Error cleaning up aborted upload.' });
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FEATURE 15: POST /api/incidents/:id/evidence — Multipart upload (local / legacy)
 // Citizens (own incident) or Responders/Admins (any incident)
-// CHO Lecture 58: Multer, file validation
 // ─────────────────────────────────────────────────────────────────────────────
 export const uploadEvidence = async (req, res) => {
+  const uploadedCloudinaryAssets = [];
+  const writtenLocalPaths = [];
+
   try {
     const { id } = req.params;
     const incident = await Incident.findById(id);
 
     if (!incident) {
-      // Clean up uploaded file if incident doesn't exist
-      if (req.files) req.files.forEach(f => fs.unlink(f.path, () => {}));
       return res.status(404).json({ success: false, message: 'Incident not found.' });
     }
 
     // Citizens can only upload to their own incidents
     if (req.user.role === 'citizen' && incident.reportedBy.toString() !== req.user.id) {
-      if (req.files) req.files.forEach(f => fs.unlink(f.path, () => {}));
       return res.status(403).json({
         success: false,
         message: 'You can only upload evidence to your own incidents.',
@@ -534,41 +846,93 @@ export const uploadEvidence = async (req, res) => {
       return res.status(400).json({ success: false, message: 'No files were uploaded.' });
     }
 
-    // Build evidence metadata array (CHO Lecture 13: map())
-    const evidenceEntries = req.files.map(file => ({
-      originalName: file.originalname,
-      filename:     file.filename,
-      mimetype:     file.mimetype,
-      size:         file.size,
-      uploadedBy:   req.user.id,
-      uploadedAt:   new Date(),
-    }));
+    const useCloudinary = isCloudinaryConfigured();
+    if (!useCloudinary && process.env.VERCEL) {
+      return res.status(500).json({
+        success: false,
+        message: 'Cloud evidence storage is not configured. Please set Cloudinary environment variables.',
+      });
+    }
 
-    // Push to incident's evidence array (CHO Lecture 11: push())
+    const evidenceEntries = [];
+
+    if (useCloudinary) {
+      for (const file of req.files) {
+        const safeFilename = generateSafeFilename(file.originalname);
+        const cloudResult = await uploadBufferToCloudinary({
+          buffer: file.buffer,
+          mimetype: file.mimetype,
+          safeFilename,
+        });
+        uploadedCloudinaryAssets.push(cloudResult);
+        evidenceEntries.push({
+          originalName: file.originalname,
+          filename: safeFilename,
+          mimetype: file.mimetype,
+          size: file.size,
+          url: cloudResult.url,
+          publicId: cloudResult.publicId,
+          resourceType: cloudResult.resourceType,
+          storageProvider: 'cloudinary',
+          uploadedBy: req.user.id,
+          uploadedAt: new Date(),
+        });
+      }
+    } else {
+      await fs.promises.mkdir(UPLOAD_DIR, { recursive: true });
+      for (const file of req.files) {
+        const safeFilename = generateSafeFilename(file.originalname);
+        const destPath = path.join(UPLOAD_DIR, safeFilename);
+        await fs.promises.writeFile(destPath, file.buffer);
+        writtenLocalPaths.push(destPath);
+        evidenceEntries.push({
+          originalName: file.originalname,
+          filename: safeFilename,
+          mimetype: file.mimetype,
+          size: file.size,
+          url: null,
+          publicId: null,
+          resourceType: null,
+          storageProvider: 'local',
+          uploadedBy: req.user.id,
+          uploadedAt: new Date(),
+        });
+      }
+    }
+
+    // Push to incident's evidence array
     incident.evidence.push(...evidenceEntries);
     await incident.save();
 
     return res.status(200).json({
       success: true,
       message: `${req.files.length} evidence file(s) uploaded successfully.`,
-      evidence: evidenceEntries,
+      evidence: sanitizeEvidenceList(evidenceEntries),
     });
   } catch (error) {
-    // Clean up files on error
-    if (req.files) req.files.forEach(f => fs.unlink(f.path, () => {}));
+    // Rollback orphaned Cloudinary or local files on error
+    await Promise.all(
+      uploadedCloudinaryAssets.map((asset) =>
+        deleteFromCloudinary(asset.publicId, asset.resourceType)
+      )
+    );
+    writtenLocalPaths.forEach((filePath) => fs.unlink(filePath, () => {}));
     console.error('Upload Evidence error:', error);
     return res.status(500).json({ success: false, message: 'Server error uploading evidence.' });
   }
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// FEATURE 15: GET /api/incidents/:id/evidence/:filename — Serve evidence file
-// Authenticated + authorized only
+// FEATURE 15: GET /api/incidents/:id/evidence/:filename — Authenticated stream
+// Streams Cloudinary authenticated assets (short-lived signed URL) or local disk
+// without exposing raw Cloudinary URLs, publicIds, or query JWTs.
 // ─────────────────────────────────────────────────────────────────────────────
 export const serveEvidence = async (req, res) => {
   try {
     const { id, filename } = req.params;
-    const incident = await Incident.findById(id);
+    const incident = await Incident.findById(id).select(
+      '+evidence.url +evidence.publicId +evidence.resourceType'
+    );
 
     if (!incident) return res.status(404).json({ success: false, message: 'Incident not found.' });
 
@@ -578,12 +942,56 @@ export const serveEvidence = async (req, res) => {
     }
 
     // Verify the filename belongs to this incident (prevents path traversal)
-    const evidenceEntry = incident.evidence.find(e => e.filename === filename);
+    const evidenceEntry = incident.evidence.find((e) => e.filename === filename);
     if (!evidenceEntry) {
       return res.status(404).json({ success: false, message: 'Evidence file not found.' });
     }
 
-    // Prevent path traversal: only allow simple filename (no ../ etc.)
+    const safeOriginalName = path.basename(evidenceEntry.originalName || filename).replace(/"/g, '');
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
+    // Authenticated Cloudinary delivery via short-lived signed backend fetch
+    if (
+      evidenceEntry.storageProvider === 'cloudinary' ||
+      evidenceEntry.publicId ||
+      (evidenceEntry.url && /^https?:\/\//i.test(evidenceEntry.url))
+    ) {
+      let targetUrl = evidenceEntry.url;
+      if (evidenceEntry.publicId) {
+        targetUrl = getSignedEvidenceDownloadUrl({
+          publicId: evidenceEntry.publicId,
+          resourceType:
+            evidenceEntry.resourceType ||
+            (evidenceEntry.mimetype === 'application/pdf' ? 'raw' : 'image'),
+          mimetype: evidenceEntry.mimetype,
+          filename: evidenceEntry.filename,
+          expiresInSeconds: 120,
+        });
+      }
+
+      if (!targetUrl) {
+        return res.status(404).json({ success: false, message: 'Evidence storage reference missing.' });
+      }
+
+      const upstream = await fetch(targetUrl, {
+        signal: AbortSignal.timeout(15000),
+      });
+
+      if (!upstream.ok) {
+        return res.status(upstream.status === 404 ? 404 : 502).json({
+          success: false,
+          message: 'Unable to retrieve evidence file from cloud storage.',
+        });
+      }
+
+      const fileBuffer = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader('Content-Type', evidenceEntry.mimetype || 'application/octet-stream');
+      res.setHeader('Content-Disposition', `inline; filename="${safeOriginalName}"`);
+      return res.status(200).send(fileBuffer);
+    }
+
+    // Legacy / local development disk fallback
     const safeFilename = path.basename(filename);
     const filePath = path.join(UPLOAD_DIR, safeFilename);
 
@@ -592,7 +1000,7 @@ export const serveEvidence = async (req, res) => {
     }
 
     res.setHeader('Content-Type', evidenceEntry.mimetype);
-    res.setHeader('Content-Disposition', `inline; filename="${evidenceEntry.originalName}"`);
+    res.setHeader('Content-Disposition', `inline; filename="${safeOriginalName}"`);
     fs.createReadStream(filePath).pipe(res);
   } catch (error) {
     console.error('Serve Evidence error:', error);

@@ -20,7 +20,8 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { getAllIncidents, assignIncident, updateIncidentStatus, getEvidenceUrl } from '../services/incidentService.js';
+import { getAllIncidents, assignIncident, updateIncidentStatus } from '../services/incidentService.js';
+import EvidenceAttachmentItem from '../components/EvidenceAttachmentItem.jsx';
 
 // ── Status metadata helper ─────────────────────────────────────────────────────
 const STATUS_META = {
@@ -510,62 +511,14 @@ export default function ResponderDashboard() {
                           </span>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                          {incident.evidence.map((ev) => {
-                            const isImage = ev.mimetype?.startsWith('image/');
-                            const evidenceUrl = getEvidenceUrl(incident._id, ev.filename);
-                            return (
-                              <a
-                                key={ev._id || ev.filename}
-                                href={evidenceUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{
-                                  display: 'flex', alignItems: 'center', gap: '0.7rem',
-                                  padding: '0.4rem 0.7rem', borderRadius: 8,
-                                  background: 'var(--color-bg-base)',
-                                  border: '1px solid var(--color-bg-border)',
-                                  textDecoration: 'none',
-                                  transition: 'border-color 0.15s',
-                                }}
-                                onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'rgba(25,59,99,0.45)'; }}
-                                onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--color-bg-border)'; }}
-                              >
-                                {/* Thumbnail */}
-                                <div style={{
-                                  width: 36, height: 36, borderRadius: 6, overflow: 'hidden',
-                                  flexShrink: 0, background: 'var(--color-bg-elevated)',
-                                  border: '1px solid var(--color-bg-border)',
-                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                }}>
-                                  {isImage ? (
-                                    <img
-                                      src={evidenceUrl}
-                                      alt={ev.originalName}
-                                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                      onError={(e) => { e.target.style.display = 'none'; }}
-                                    />
-                                  ) : (
-                                    <span style={{ fontSize: '1.1rem' }}>📄</span>
-                                  )}
-                                </div>
-                                {/* File info */}
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                  <div style={{
-                                    fontSize: '0.8rem', fontWeight: 600,
-                                    color: 'var(--color-text-primary)',
-                                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                                  }} title={ev.originalName}>
-                                    {ev.originalName}
-                                  </div>
-                                  <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
-                                    {(ev.size / 1024 / 1024).toFixed(2)} MB · {ev.mimetype?.split('/')[1]?.toUpperCase()}
-                                    {ev.uploadedAt && ` · ${new Date(ev.uploadedAt).toLocaleDateString()}`}
-                                  </div>
-                                </div>
-                                <span style={{ fontSize: '0.75rem', color: 'var(--color-sand)' }}>↗</span>
-                              </a>
-                            );
-                          })}
+                          {incident.evidence.map((ev) => (
+                            <EvidenceAttachmentItem
+                              key={ev._id || ev.filename}
+                              incidentId={incident._id}
+                              evidence={ev}
+                              variant="card"
+                            />
+                          ))}
                         </div>
                       </div>
                     )}

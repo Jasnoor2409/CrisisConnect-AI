@@ -990,9 +990,23 @@ export const getMe = async (req, res) => {
   }
 };
 
-// TEMPORARY CHO EVALUATION FETCH DEMO
+// TEMPORARY CHO EVALUATION FETCH DEMO (disabled in production)
 export const choDemoLogin = async (req, res) => {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(403).json({
+        success: false,
+        message: 'Demo login is disabled in production.',
+      });
+    }
+
+    if (!process.env.JWT_SECRET) {
+      return res.status(500).json({
+        success: false,
+        message: 'Server authentication configuration is incomplete.',
+      });
+    }
+
     const { email, password } = req.body || {};
     if (!email || !password) {
       return res.status(400).json({
@@ -1006,7 +1020,7 @@ export const choDemoLogin = async (req, res) => {
     // Generate valid JWT token for demo user session
     const token = jwt.sign(
       { id: '507f1f77bcf86cd799439011', role: 'citizen' },
-      process.env.JWT_SECRET || 'cc-ai-jwt-secret-key-2026-viva-demo-xK9mPqR3',
+      process.env.JWT_SECRET,
       { expiresIn: '1d' }
     );
 

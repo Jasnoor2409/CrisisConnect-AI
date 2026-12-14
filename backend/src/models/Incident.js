@@ -42,15 +42,49 @@ const statusHistorySchema = new mongoose.Schema(
 // Stores metadata about uploaded evidence files (Feature 15, CHO Lecture 58)
 const evidenceSchema = new mongoose.Schema(
   {
-    originalName: { type: String, required: true, trim: true },
-    filename:     { type: String, required: true, trim: true }, // disk filename (hashed)
-    mimetype:     { type: String, required: true },
-    size:         { type: Number, required: true }, // in bytes
-    uploadedAt:   { type: Date, default: Date.now },
-    uploadedBy:   { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    originalName:    { type: String, required: true, trim: true },
+    filename:        { type: String, required: true, trim: true },
+    mimetype:        { type: String, required: true },
+    size:            { type: Number, required: true }, // in bytes
+    url:             { type: String, trim: true, default: null, select: false },
+    publicId:        { type: String, trim: true, default: null, select: false },
+    resourceType:    { type: String, trim: true, default: null, select: false },
+    storageProvider: { type: String, enum: ['cloudinary', 'local'], default: 'local' },
+    uploadedAt:      { type: Date, default: Date.now },
+    uploadedBy:      { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { _id: true }
 );
+
+/**
+ * Strip internal storage fields (url, publicId, resourceType) before sending
+ * incident or evidence objects in JSON responses.
+ */
+export function sanitizeEvidenceList(evidence = []) {
+  if (!Array.isArray(evidence)) return [];
+  return evidence.map((entry) => {
+    const raw = typeof entry?.toObject === 'function' ? entry.toObject() : entry;
+    return {
+      _id: raw._id,
+      originalName: raw.originalName,
+      filename: raw.filename,
+      mimetype: raw.mimetype,
+      size: raw.size,
+      storageProvider: raw.storageProvider || 'local',
+      uploadedAt: raw.uploadedAt,
+      uploadedBy: raw.uploadedBy,
+    };
+  });
+}
+
+export function sanitizeIncidentForResponse(incident) {
+  if (!incident) return incident;
+  const raw = typeof incident?.toObject === 'function' ? incident.toObject() : { ...incident };
+  if (Array.isArray(raw.evidence)) {
+    raw.evidence = sanitizeEvidenceList(raw.evidence);
+  }
+  return raw;
+}
 
 // ── Main Incident Schema ──────────────────────────────────────────────────────
 const incidentSchema = new mongoose.Schema(

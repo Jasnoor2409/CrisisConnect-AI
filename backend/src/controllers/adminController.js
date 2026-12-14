@@ -8,7 +8,7 @@
 
 import mongoose from 'mongoose';
 import validator from 'validator';
-import Incident from '../models/Incident.js';
+import Incident, { sanitizeIncidentForResponse } from '../models/Incident.js';
 import User from '../models/User.js';
 
 const VALID_ROLES = ['citizen', 'responder', 'admin'];
@@ -138,7 +138,7 @@ export const getAdminStats = async (req, res) => {
           byRole: roleMap,
           byStatus: userStatusMap,
         },
-        recentIncidents,
+        recentIncidents: recentIncidents.map(sanitizeIncidentForResponse),
       },
     });
   } catch (error) {
@@ -565,7 +565,7 @@ export const getAllIncidentsAdmin = async (req, res) => {
       page,
       limit,
       totalPages: Math.max(1, Math.ceil(total / limit)),
-      incidents,
+      incidents: incidents.map(sanitizeIncidentForResponse),
     });
   } catch (error) {
     console.error('Admin Get All Incidents error:', error);
@@ -626,7 +626,7 @@ export const updateIncidentStatusAdmin = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: `Incident status updated to '${status}'.`,
-      incident,
+      incident: sanitizeIncidentForResponse(incident),
     });
   } catch (error) {
     console.error('Admin Update Incident Status error:', error);
@@ -697,7 +697,7 @@ export const assignIncidentAdmin = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: `Incident assigned to ${assignee.name}.`,
-      incident,
+      incident: sanitizeIncidentForResponse(incident),
     });
   } catch (error) {
     console.error('Admin Assign Incident error:', error);
