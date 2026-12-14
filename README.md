@@ -1,259 +1,253 @@
-🚨 CrisisConnect AI
+# 🚨 CrisisConnect AI
+### AI-Powered Emergency Response & Disaster Management Platform
 
-AI-Powered Emergency Response & Disaster Management Platform
+CrisisConnect AI is a full-stack emergency response and disaster management platform designed to streamline incident reporting, improve emergency coordination, and support faster response operations.
 
-CrisisConnect AI is a web-based emergency incident reporting and management platform designed to make incident information easier to submit, organize, assess, and review. It combines structured reporting, map-based location capture, evidence uploads, AI-assisted incident classification, and role-based dashboards in one centralized application.
-
-The project aims to support a more organized emergency reporting workflow by connecting citizens with an incident review interface for responders.
+The platform connects citizens, emergency responders, and administrators through a centralized system featuring AI-assisted incident classification, real-time incident tracking, role-based access control, and incident management.
 
 ---
 
-✨ Key Features
+## 📌 Project Overview
 
-👤 Authentication & Role-Based Access
+During emergencies and disasters, delayed reporting, fragmented communication, and inefficient coordination can affect response effectiveness.
 
-- User registration and login.
+CrisisConnect AI addresses these challenges through a centralized digital platform where citizens can report emergencies, responders can manage assigned incidents, and administrators can monitor and coordinate overall operations.
+
+The system combines modern web technologies with AI-assisted classification to make emergency management more organized, accessible, and efficient.
+
+## ✨ Key Features
+
+### 👤 User Authentication & Management
+- Secure user registration and login.
+- Email verification using OTP.
+- Password reset functionality.
 - JWT-based authentication.
-- Password hashing using bcrypt.
-- Role-based access control (RBAC) for authorized features.
-- Protected backend routes and access validation.
+- Role-based access control (RBAC).
+- User profile and session management.
 
-📝 Emergency Incident Reporting
+### 🚨 Incident Reporting & Management
+- Report emergencies through an interactive interface.
+- Select incident categories and severity levels.
+- Add incident descriptions and supporting evidence.
+- Capture incident locations using an interactive map.
+- Track incident status and reporting history.
+- Manage incident assignments and resolution workflows.
 
-- Submit incidents through a structured reporting form.
-- Enter incident title, category, reported severity, and description.
-- Attach supporting photos or documents.
-- Store incident information for later review.
+### 🤖 AI-Powered Incident Classification
+- AI-assisted incident categorization.
+- Supports Gemini and OpenAI integrations.
+- Keyword-based fallback classification.
+- Helps organize incoming emergency reports.
 
-📍 Map-Based Location Capture
+### 🛡️ Responder Dashboard
+- View and manage assigned incidents.
+- Update incident progress and status.
+- Track ongoing and resolved emergencies.
 
-- Interactive maps using Leaflet and OpenStreetMap.
-- Browser-based geolocation when permission is granted.
-- Location selection and coordinate capture.
-- Location details associated with incident reports.
+### ⚙️ Admin Dashboard
+- Centralized administrative dashboard.
+- User management and CRUD operations.
+- Incident monitoring and management.
+- Administrative control over platform activities.
 
-🤖 AI-Assisted Incident Assessment
-
-- Incident category prediction.
-- Severity assessment and priority indication.
-- Contextual safety recommendations.
-- Fallback assessment logic when the configured AI service is unavailable.
-
-Note: AI results and fallback-generated assessments are not necessarily equivalent to a live AI model response or a professional emergency assessment.
-
-📂 My Reports
-
-- View previously submitted incidents.
-- Review incident details and available evidence.
-- Filter and inspect reports using the available interface.
-
-🛡️ Responder Dashboard
-
-- Centralized incident review queue.
-- Search incidents using available search fields.
-- Inspect incident details, location, evidence, and AI-assisted assessments.
-- View available incident status and assignment information.
-
-📚 CHO Learning Lab
-
-- A dedicated learning interface supporting the project's CHO-related academic requirements.
-- Reference materials and learning content organized within the application.
+### 📩 Contact & Communication
+- Contact form for user queries.
+- Email integration using Nodemailer.
+- Welcome email and OTP-based communication.
 
 ---
 
-🖥️ Technology Stack
+## 🏗️ Technology Stack
 
-Layer| Technologies
-Frontend| React.js, Vite, JavaScript, JSX
-Styling| Tailwind CSS, Custom CSS
-Routing & State| React Router, Context API
-API Communication| Axios, REST APIs
-Backend| Node.js, Express.js
-Authentication & Security| JWT, bcrypt, Middleware, RBAC
-Database| MongoDB Atlas, Mongoose
-Maps & Location| Leaflet, OpenStreetMap, Browser Geolocation API
-AI Assessment| Configured AI service with fallback logic
-Development Tools| VS Code, Google Antigravity, npm, Git, GitHub
-
----
-
-🔄 Application Workflow
-
-1. Authenticate — The user registers or logs in.
-2. Report an incident — The citizen enters incident information through the reporting form.
-3. Capture location and evidence — The user selects a location and attaches available supporting files.
-4. Validate the request — The backend validates incoming data and processes the request.
-5. Assess the incident — The application generates an AI-assisted classification, severity assessment, and safety guidance.
-6. Store incident information — The incident is persisted in the database.
-7. Review incidents — Citizens can view their reports, while authorized responders can review incidents through their dashboard.
+| Layer | Technologies |
+|---|---|
+| Frontend | React.js, Vite |
+| Styling | Tailwind CSS |
+| Backend | Node.js, Express.js |
+| Database | MongoDB Atlas, Mongoose |
+| Authentication | JWT, bcryptjs |
+| AI Integration | Google Gemini API, OpenAI API |
+| Maps | Leaflet, OpenStreetMap |
+| Email Service | Nodemailer |
+| File Uploads | Multer |
+| Testing | Jest, Supertest, MongoMemoryServer |
+| Version Control | Git, GitHub |
 
 ---
 
-🏗️ High-Level Architecture
+## 🏛️ System Architecture
 
-Citizen / Responder
-        |
-        v
- React.js Frontend
-        |
-        | HTTP / REST API
-        v
- Node.js + Express.js
-        |
-        +---- Authentication & RBAC
-        |
-        +---- Incident Processing
-        |
-        +---- Evidence Upload Handling
-        |
-        +---- AI Assessment + Fallback
-        |
-        v
- MongoDB Atlas
+CrisisConnect AI follows a client-server architecture.
 
-The frontend handles user interaction, the backend manages requests and application logic, and MongoDB Atlas stores application data. Mapping and AI-assisted assessment support the incident-reporting workflow.
+1. **Frontend:** Provides interfaces for citizens, responders, and administrators.
+2. **Backend:** Handles API requests, authentication, business logic, and incident workflows.
+3. **Database:** MongoDB stores user accounts, incidents, and contact messages.
+4. **AI Service:** Assists in classifying reported incidents.
+5. **External Services:** Integrates mapping, email, and AI services.
 
 ---
 
-🔐 Security Considerations
+## 🔄 Application Workflow
 
-- Protected routes use authentication and authorization checks.
-- Passwords are hashed rather than stored as plain text.
-- Environment variables are used for sensitive configuration.
-- Uploaded evidence should be validated and handled securely.
-- Access permissions are checked according to the user's role.
-
-Important: Never commit your actual ".env" file, database credentials, API keys, JWT secrets, or private incident evidence to GitHub.
+1. A citizen registers or logs into the platform.
+2. The citizen submits an emergency report with incident details and location.
+3. The backend validates the request and processes the incident.
+4. AI-assisted classification helps categorize the reported emergency.
+5. The incident is stored in MongoDB.
+6. Responders and administrators manage the incident through their respective dashboards.
+7. Incident status is updated throughout the response process.
 
 ---
 
-🚀 Getting Started
+## 🗂️ Database Design
 
-Follow these steps to run the project locally.
+The application uses MongoDB Atlas with the following primary collections:
 
-Prerequisites
+- **Users:** Stores account details, authentication information, and user roles.
+- **Incidents:** Stores emergency reports, locations, severity, assignments, and status history.
+- **ContactMessages:** Stores contact form submissions.
 
-- "Node.js" (https://nodejs.org/) and npm
-- MongoDB Atlas account or a compatible MongoDB deployment
+---
+
+## 🔐 Security Implementation
+
+- JWT-based authentication.
+- Password hashing using bcryptjs.
+- Role-based route authorization.
+- Protected backend endpoints.
+- Environment variables for sensitive configuration.
+- Session revocation through token versioning.
+
+---
+
+## 🧪 Testing & Validation
+
+The project includes automated backend testing using:
+
+- Jest
+- Supertest
+- MongoMemoryServer
+
+The incident integration test suite has successfully passed **5 out of 5 tests** in the reported test run.
+
+Frontend quality checks include Oxlint and a Vite production build.
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js and npm
+- MongoDB Atlas account or MongoDB instance
 - Git
-- A code editor such as VS Code
 
-1. Clone the repository
+### 1. Clone the Repository
 
+```bash
 git clone https://github.com/Jasnoor2409/CrisisConnect-AI.git
 cd CrisisConnect-AI
+```
 
-2. Configure the backend
+### 2. Backend Setup
 
+```bash
 cd backend
 npm install
+```
 
-Create a ".env" file inside the "backend" directory using ".env.example" as a reference.
+Create a `.env` file using `.env.example` as a reference and configure the required environment variables.
 
-Configure the environment variables required by your application:
-
+```env
 PORT=5000
-NODE_ENV=development
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=your_long_random_secret
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
 
-Add the optional AI provider configuration if your implementation requires it. Follow the variable names and setup instructions in the project's environment example.
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=your_email
+SMTP_PASS=your_email_app_password
 
-3. Start the backend
+GEMINI_API_KEY=your_gemini_api_key
+```
 
+Configure the AI provider according to the integration you intend to use.
+
+Start the backend:
+
+```bash
 npm run dev
+```
 
-When the server starts successfully, the health endpoint is available at:
+### 3. Frontend Setup
 
-http://localhost:5000/api/health
+Open another terminal:
 
-4. Configure and start the frontend
-
-Open a second terminal:
-
+```bash
 cd frontend
 npm install
 npm run dev
+```
 
-Open the local URL printed by Vite, typically:
-
-http://localhost:5173
-
-Configuration note: Ensure the frontend API base URL matches your running backend. Check the project's configuration before changing environment-variable names or API endpoints.
+Open the local URL displayed by Vite in your browser.
 
 ---
 
-⚙️ Configuration
+## 📡 API Modules
 
-Variable| Purpose
-"PORT"| Backend server port
-"NODE_ENV"| Application environment
-"MONGODB_URI"| MongoDB connection string
-"JWT_SECRET"| Secret used for signing and verifying JWTs
-"GEMINI_API_KEY"| Optional Gemini provider key, if configured
-"OPENAI_API_KEY"| Optional OpenAI provider key, if configured
+The backend provides REST API modules for:
 
-Use only the AI provider configuration supported by your current implementation. Keep real secrets in your local environment, never in committed example files.
-
----
-
-🗺️ Project Scope
-
-Current Application
-
-- Authentication and role-based access.
-- Citizen incident reporting.
-- Map-based location capture.
-- Supporting evidence uploads.
-- AI-assisted incident assessment and fallback handling.
-- Citizen report history.
-- Responder incident review interface.
-- CHO Learning Lab.
-
-🔮 Future Scope
-
-- Dedicated Admin Dashboard for centralized monitoring and analytics.
-- More comprehensive incident assignment, status-update, and resolution workflows.
-- Real-time notifications for citizens and responders.
-- Integration with authorized ambulance, fire, and police service APIs.
-- Enhanced AI analytics, geographical hotspot detection, and incident trends.
-- Production deployment, scalability, monitoring, and further security improvements.
-
-These enhancements are planned extensions and should not be interpreted as currently implemented functionality.
+| Module | Base Route | Purpose |
+|---|---|---|
+| Authentication | `/api/auth` | Registration, login, OTP and profile operations |
+| Incidents | `/api/incidents` | Incident reporting and management |
+| Administration | `/api/admin` | Administrative operations |
+| Contact | `/api/contact` | Contact form submissions |
 
 ---
 
-⚠️ Limitations
+## 📸 Project Documentation & Presentation
 
-CrisisConnect AI is an academic software project intended to support incident reporting and review. It does not automatically dispatch emergency services or replace official emergency channels, trained responders, or professional emergency assessment.
+### BEE Final Project Presentation
 
-Users should contact the appropriate local emergency services directly when immediate assistance is required.
+The final project presentation covers the project introduction, problem statement, proposed solution, system architecture, technology stack, database design, REST API implementation, authentication, testing, deployment, and future scope.
 
----
-
-👩‍💻 Team
-
-Project Contributors
-
-- Jasnoor Kaur — Development
-- Kaashvi Sharma — Development
-
-Project: CrisisConnect AI
-Programme: BE Computer Science Engineering
-Evaluation: FA2 — Second Evaluation
+📊 **[View CrisisConnect AI – BEE Final Project Presentation](docs/CrisisConnect_AI_BEE_Final_Presentation.pptx)**
 
 ---
 
-🎯 Project Objective
+## 🔮 Future Scope
 
-The objective of CrisisConnect AI is to demonstrate how modern web technologies, geolocation, secure access control, and AI-assisted assessment can be combined to create a centralized and organized emergency incident reporting platform.
+- Integration with additional emergency service providers.
+- Real-time notifications and communication.
+- Advanced AI-based emergency prioritization.
+- Live responder location tracking.
+- Analytics and disaster trend visualization.
+- Cloud deployment and scalability improvements.
 
 ---
 
-📄 License
+## 👩‍💻 Team Members
 
-No license has been specified yet. If you intend to make this project available for reuse, consider adding an appropriate open-source license.
+| Name | University ID |
+|---|---|
+| Jasnoor Kaur | 2410998539 |
+| Kaashvi Sharma | 2410998542 |
+
+**Course:** Back End Engineering (24CAI0303)  
+**Institution:** Chitkara University, Punjab
 
 ---
 
-Built as an academic project exploring emergency incident reporting, AI-assisted assessment, and incident coordination.
+## 📄 License
+
+This project was developed for academic purposes as part of the Back End Engineering course.
+
+---
+
+<p align="center">
+  <b>Built with dedication to make emergency response more connected, coordinated, and accessible.</b>
+  <br/>
+  🚨 CrisisConnect AI
+</p>
