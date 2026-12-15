@@ -11,7 +11,7 @@ The platform connects citizens, emergency responders, and administrators through
 
 During emergencies and disasters, delayed reporting, fragmented communication, and inefficient coordination can affect response effectiveness.
 
-CrisisConnect AI addresses these challenges through a centralized digital platform where citizens can report emergencies, responders can manage assigned incidents, and administrators can monitor and coordinate overall operations.
+CrisisConnect AI addresses these challenges through a centralized digital platform where citizens can report emergencies, responders can manage assigned incident and administrators can monitor and coordinate overall operations.
 
 The system combines modern web technologies with AI-assisted classification to make emergency management more organized, accessible, and efficient.
 
